@@ -8,6 +8,7 @@ import {
   type IEntity,
   type OnDelete,
 } from '../annotation';
+import { MAX_NAME } from './names';
 import type { SQLDialect } from './SQLDialect';
 
 export interface ColumnState {
@@ -56,9 +57,6 @@ export interface TableState {
   foreignKeys: ForeignKeyState[];
   checks: CheckState[];
 }
-
-/** Longest name in PostgreSQL. It cuts off longer ones without an error. */
-const MAX_NAME = 63;
 
 const hash = (text: string) =>
   createHash('sha256').update(text).digest('hex').substring(0, 8);
@@ -114,9 +112,14 @@ export function literal(value: unknown): string {
 }
 
 /** Table and key a column refers to */
-export function getRelation(
-  props: ColumnProps,
-): { table: string; key: string; schema?: string } | null {
+export interface Relation {
+  table: string;
+  key: string;
+  schema?: string;
+}
+
+/** Table and key a column refers to, the table without the prefix of its module */
+export function getRelation(props: ColumnProps): Relation | null {
   if (props.references) {
     const target = props.references();
     const meta = target ? getEntityMeta(target.prototype) : undefined;
@@ -145,6 +148,7 @@ export function describeColumns(
   dialect: SQLDialect,
   table: string,
   columns: [string, ColumnProps][],
+  resolve: (props: ColumnProps) => Relation | null = getRelation,
 ): TableState {
   const state: TableState = {
     name: table,
@@ -173,7 +177,7 @@ export function describeColumns(
         columns: [name],
       });
     }
-    const relation = getRelation(props);
+    const relation = resolve(props);
     if (relation && (!relation.schema || dialect.crossSchema)) {
       state.foreignKeys.push({
         name: constraintName(table, [name], 'fkey'),
@@ -201,6 +205,7 @@ export function describeEntity(
   dialect: SQLDialect,
   table: string,
   entity: IEntity,
+  resolve?: (props: ColumnProps) => Relation | null,
 ): TableState {
   const columns = Object.keys(entity).flatMap(
     (key): [string, ColumnProps][] => {
@@ -219,7 +224,7 @@ export function describeEntity(
       }
     },
   );
-  const state = describeColumns(dialect, table, columns);
+  const state = describeColumns(dialect, table, columns, resolve);
   const { unique, indexes, checks } = getEntityConstraints(entity);
   unique.forEach((el) => {
     if (!state.unique.some((other) => sameColumnSet(other.columns, el))) {

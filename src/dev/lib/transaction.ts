@@ -65,7 +65,7 @@ const pause = (ms = 20) =>
  * Tests for the transactions of a SQL database. Every bundle runs the same ones.
  */
 export default function testTransaction(options: TransactionTestOptions) {
-  const run = `tx_${process.pid}_${Date.now()}`;
+  const run = `tx_${process.pid}_${Date.now().toString(36)}`;
   let count = 0;
 
   const nextName = () => {
@@ -109,7 +109,7 @@ export default function testTransaction(options: TransactionTestOptions) {
         .map((el) => el.name)
         .sort();
 
-    const table = () => `${db.schemaName}.stock`;
+    const table = () => db.getSchema().tableName('Stock');
 
     test('saves everything and returns the result', async () => {
       const result = await db.transaction(async () => {
@@ -249,7 +249,7 @@ export default function testTransaction(options: TransactionTestOptions) {
         await expect(
           db.transaction(() =>
             db.runScripts({
-              exec: `DELETE FROM ${db.schemaName}.missing;`,
+              exec: `DELETE FROM ${db.getSchema().tableName('missing')};`,
               param: [],
             }),
           ),
@@ -319,9 +319,8 @@ export default function testTransaction(options: TransactionTestOptions) {
       }
 
       async perform() {
-        const { schemaName } = this.getDb();
         await this.getDb().runScripts({
-          exec: `CREATE TABLE ${schemaName}.extra (id INT);`,
+          exec: `CREATE TABLE ${this.table('extra')} (id INT);`,
           param: [],
         });
         return this.result();
@@ -369,7 +368,7 @@ export default function testTransaction(options: TransactionTestOptions) {
       const { name, db } = await create();
       await expect(update(name, false, fail)).rejects.toThrow('step failed');
       const { rows } = await db.queryScript({
-        exec: `SELECT * FROM ${db.schemaName}.extra;`,
+        exec: `SELECT * FROM ${db.getSchema().tableName('extra')};`,
         param: [],
       });
       expect(rows).toEqual([]);

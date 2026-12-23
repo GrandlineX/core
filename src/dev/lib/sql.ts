@@ -32,7 +32,7 @@ class Mod extends CoreKernelModule<ICoreKernel<any>, any, null, any, null> {
  * Tests for the queries of a SQL database. Every bundle runs the same ones.
  */
 export default function testSQL(options: TransactionTestOptions) {
-  const run = `sql_${process.pid}_${Date.now()}`;
+  const run = `sql_${process.pid}_${Date.now().toString(36)}`;
 
   describe('order, limit and offset', () => {
     let db: CoreDBCon<any, any>;

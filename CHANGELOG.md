@@ -14,6 +14,8 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - `@Unique`, `@Index` and `@Check` for constraints and indexes of an entity
 - `@Column` accepts `references`, `onDelete`, `default`, `index` and `dbType`, a type of the database such as `SMALLINT`
 - `CoreDBUpdate` has functions to create, change and delete tables, columns, indexes and constraints, and `sql` for queries of your own. They work with every SQL database
+- Settings `DB_SCHEMA`, the name of the schema, and `DB_MOVE_TO_PREFIX`, which moves tables of version 3
+- Entities can refer to entities of other modules
 - `convertDatesToUTC(zone)` in `CoreDBUpdate`: converts dates that version 3 wrote in local time
 - SQL databases compare their tables with the entities at the start and log a warning for every difference. Nothing is changed
 - Deleting an object also clears the cache of entities that the database changes with it
@@ -28,6 +30,7 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - Breaking: an update of the database runs in a transaction together with its new version. `useTransaction = false` turns it off
 - Breaking: a new database is created in one transaction, with all tables, `initNewDB` and `initPrefabDB`
 - Breaking: `IDataBase` has the function `transaction`
+- Breaking: all modules of an app share one schema, the names of their tables start with the name of the module: `shop.task_card` instead of `task.card`. The start fails if there are tables of version 3, see MIGRATION.md
 - Breaking: `CoreSQLCon` creates the tables, sorted by their foreign keys. Constraints and indexes have fixed names
 - Fields with the `dataType` `serial` can be `null` in a new object, the database sets the next number
 ### Fixed

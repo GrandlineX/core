@@ -287,7 +287,7 @@ class Mod extends CoreKernelModule<ICoreKernel<any>, any, null, any, null> {
  * Tests for the tables of a SQL database. Every bundle runs the same ones.
  */
 export default function testSchema(options: TransactionTestOptions) {
-  const run = `schema_${process.pid}_${Date.now()}`;
+  const run = `s${Date.now().toString(36)}`;
 
   const build = (
     name: string,
@@ -331,15 +331,22 @@ export default function testSchema(options: TransactionTestOptions) {
       const db = build('names', tasks);
       await withDb(db, async () => {
         expect(await db.getSchema().compare()).toEqual([]);
+        // Named by module and entity
+        const module = `${run}_names`;
         const tables = await (db as any).schemaDriver.inspect([
-          'task_card',
-          'task_board',
-          'missing',
+          `${module}_task_card`,
+          `${module}_task_board`,
+          `${module}_missing`,
         ]);
-        expect([...tables.keys()].sort()).toEqual(['task_board', 'task_card']);
-        const card = tables.get('task_card');
+        expect([...tables.keys()].sort()).toEqual([
+          `${module}_task_board`,
+          `${module}_task_card`,
+        ]);
+        const card = tables.get(`${module}_task_card`);
         const names = (list: { name: string }[]) =>
-          list.map((el) => el.name.toLowerCase()).sort();
+          list
+            .map((el) => el.name.toLowerCase().replace(`${module}_`, ''))
+            .sort();
         expect(card.primaryKey).toEqual(['e_id']);
         expect(names(card.unique)).toEqual(['task_card_board_num_key']);
         expect(names(card.indexes)).toEqual([
@@ -352,8 +359,8 @@ export default function testSchema(options: TransactionTestOptions) {
         ]);
         expect(names(card.checks)).toHaveLength(1);
         const [long] = tables
-          .get('task_board')
-          .indexes.filter((el: any) => el.name.startsWith('task_board_a'));
+          .get(`${module}_task_board`)
+          .indexes.filter((el: any) => /_[0-9a-f]{8}_idx$/.test(el.name));
         expect(long.name.length).toBe(63);
         expect(long.name).toMatch(/_[0-9a-f]{8}_idx$/);
       });
@@ -584,7 +591,9 @@ export default function testSchema(options: TransactionTestOptions) {
       const fresh = build('fresh', newShop(), '1');
       const read = async (db: CoreDBCon<any, any>) => {
         const tables: Map<string, any> = await (db as any).schemaDriver.inspect(
-          ['shop_owner', 'shop_goods', 'shop_review'],
+          ['ShopOwner', 'ShopGoods', 'ShopReview'].map((el) =>
+            String(db.getSchema().tableName(el)).replace(/^.*\./, ''),
+          ),
         );
         const byName = (a: { name: string }, b: { name: string }) =>
           a.name.localeCompare(b.name);
@@ -597,7 +606,9 @@ export default function testSchema(options: TransactionTestOptions) {
         }));
       };
       const withoutSchema = (value: unknown, db: CoreDBCon<any, any>) =>
-        JSON.stringify(value).replaceAll(db.schemaName, '');
+        JSON.stringify(value)
+          .replaceAll(db.schemaName, '')
+          .replaceAll((db as any).prefix, '');
       await withDb(updated, async () => {
         const a = withoutSchema(await read(updated), updated);
         await withDb(fresh, async () => {
@@ -677,6 +688,99 @@ export default function testSchema(options: TransactionTestOptions) {
     });
   });
 
+  describe('several modules', () => {
+    @Entity('Remote')
+    class Remote extends CoreEntity {
+      // The class is part of another module
+      @Column({
+        dataType: 'uuid',
+        references: () => OwnerOld,
+        onDelete: 'cascade',
+      })
+      owner: string;
+
+      // And here only its name is known
+      @Column({
+        dataType: 'uuid',
+        foreignKey: {
+          key: 'e_id',
+          relation: 'shop_owner',
+          schema: `${run}_first`,
+        },
+      })
+      other: string;
+
+      constructor(owner = '', other = owner) {
+        super();
+        this.owner = owner;
+        this.other = other;
+      }
+    }
+
+    test('refer to each other and clear the cache', async () => {
+      const first = build('first', [new OwnerOld()], '0', true);
+      const second = build('second', [new Remote()], '0', true);
+      await withDb(first, async () => {
+        await withDb(second, async () => {
+          const owners = get<OwnerOld>(first, 'ShopOwner');
+          const remotes = get<Remote>(second, 'Remote');
+          expect(await second.getSchema().compare()).toEqual([]);
+          await expect(
+            remotes.createObject(new Remote('missing')),
+          ).rejects.toThrow();
+          const owner = await owners.createObject(new OwnerOld('a'));
+          const other = await owners.createObject(new OwnerOld('b'));
+          const { e_id: id } = await remotes.createObject(
+            new Remote(owner.e_id, other.e_id),
+          );
+          // The second foreign key has no rule
+          await expect(owners.delete(other.e_id)).rejects.toThrow();
+          expect(await remotes.getObjById(id)).not.toBeNull();
+          await owners.delete(owner.e_id);
+          expect(await remotes.getObjById(id)).toBeNull();
+        });
+      });
+    });
+
+    test('have tables of their own, also with the same entity', async () => {
+      const first = build('one', [new OwnerOld()]);
+      const second = build('two', [new OwnerOld()]);
+      await withDb(first, async () => {
+        await withDb(second, async () => {
+          await get<OwnerOld>(first, 'ShopOwner').createObject(
+            new OwnerOld('a'),
+          );
+          await first.setConfig('x', '1');
+          expect(await get(second, 'ShopOwner').getObjList()).toEqual([]);
+          expect(await second.configExist('x')).toBe(false);
+        });
+      });
+    });
+
+    test('cannot use the same tables', async () => {
+      const first = build('clash', [new OwnerOld()]);
+      // "clash" with "shop_owner" and "clash_shop" with "owner" are the same table
+      @Entity('Owner')
+      class Owner extends CoreEntity {
+        constructor() {
+          super();
+        }
+      }
+      const third = build('clash_shop', [new Owner()]);
+      await withDb(first, async () => {
+        await expect(third.start()).rejects.toThrow('both use');
+        await third.disconnect();
+        expect(await get(first, 'ShopOwner').getObjList()).toEqual([]);
+      });
+    });
+
+    test('a table name that is too long is refused', async () => {
+      const long = build('x'.repeat(50), [new OwnerOld()]);
+      await expect(long.start()).rejects.toThrow('shorter prefix');
+      await long.disconnect();
+    });
+  });
+
   describe('comparison at the start', () => {
     test('reports differences and changes nothing', async () => {
       const first = build('compare', [new OwnerOld(), new ItemOld()]);
@@ -700,7 +804,10 @@ export default function testSchema(options: TransactionTestOptions) {
       const warn = vi.spyOn(db, 'warn').mockImplementation(() => {});
       await withDb(db, async () => {
         const messages = warn.mock.calls.map((el) =>
-          String(el[0]).replace('Database differs from the entities, ', ''),
+          String(el[0]).replaceAll(
+            /Database differs from the entities, |s\w+_compare_/g,
+            '',
+          ),
         );
         expect(messages.sort()).toEqual([
           'shop_item: column must is not part of the entity and needs a value, new objects fail',
@@ -724,7 +831,7 @@ export default function testSchema(options: TransactionTestOptions) {
         await db.runScripts({
           exec: `CREATE TABLE ${table} (
             e_id TEXT NOT NULL PRIMARY KEY,
-            owner TEXT REFERENCES ${db.schemaName === 'main' ? 'shop_owner' : owner}(e_id) NOT NULL,
+            owner TEXT REFERENCES ${db.schemaName === 'main' ? `${owner}`.replace('main.', '') : owner}(e_id) NOT NULL,
             code TEXT NOT NULL UNIQUE,
             big BIGINT,
             createdAt TIMESTAMP NOT NULL

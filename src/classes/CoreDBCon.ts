@@ -24,7 +24,7 @@ import {
   type IEntity,
   validateEntity,
 } from './annotation';
-import { type CoreSchema, getRelation } from './sql';
+import type { CoreSchema } from './sql';
 import { XUtil } from '../utils';
 
 export default abstract class CoreDBCon<
@@ -110,6 +110,11 @@ export default abstract class CoreDBCon<
       throw this.lError(`Entity not registered: ${className}`);
     }
     return this.wrapperMap.get(className)!;
+  }
+
+  /** Wrappers of all registered entities */
+  getEntityWrappers(): CoreEntityWrapper<any>[] {
+    return [...this.wrapperMap.values()];
   }
 
   getEntityMeta() {
@@ -241,31 +246,10 @@ export default abstract class CoreDBCon<
   }
 
   /**
-   * Clear the cache of all entities that a delete in this table may have changed, by
-   * the rules `cascade` and `set null`
+   * Clear the cache of all entities that a delete in this table may have changed
    */
   async clearDependents(tableName: string): Promise<void> {
-    const found = new Set<string>();
-    const visit = (target: string) => {
-      this.wrapperMap.forEach((wrapper) => {
-        const table = wrapper.getTableName();
-        const depends = [...wrapper.getPropMap().values()].some(
-          (props) =>
-            (props?.onDelete === 'cascade' || props?.onDelete === 'set null') &&
-            getRelation(props)?.table === target,
-        );
-        if (depends && !found.has(table)) {
-          found.add(table);
-          visit(table);
-        }
-      });
-    };
-    visit(tableName);
-    for (const wrapper of this.wrapperMap.values()) {
-      if (found.has(wrapper.getTableName())) {
-        await wrapper.clearCache();
-      }
-    }
+    this.verbose('no dependents', tableName);
   }
 
   /**

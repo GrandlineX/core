@@ -3,7 +3,7 @@ import CoreBridge from './CoreBridge';
 import CoreCache from './CoreCache';
 import CoreClient from './CoreClient';
 import CoreDBCon from './CoreDBCon';
-import CoreSQLCon from './CoreSQLCon';
+import CoreSQLCon, { type SQLOptions } from './CoreSQLCon';
 import CoreDBPrefab from './CoreDBPrefab';
 import CoreElement from './CoreElement';
 import CoreEntity from './CoreEntity';
@@ -54,3 +54,5 @@ export * from './annotation';
 export * from './CoreSemaphor';
 export * from './sql';
 export * from './annotation/MetaExtend';
+
+export type { SQLOptions };

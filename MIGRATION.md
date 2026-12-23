@@ -5,6 +5,50 @@ must match the version of `core`, so update all of them together.
 
 ## From 3.0 to 4.0
 
+### One schema for all modules
+
+In version 3 every module had a schema of its own, in SQLite a file. Now all modules of
+an app share one, and the names of their tables start with the name of the module:
+
+| Database   | Version 3          | Version 4                              |
+| ---------- | ------------------ | -------------------------------------- |
+| PostgreSQL | `task.card`        | `shop.task_card`                       |
+| SQLite     | `card` in `task.db` | `task_card` in `shop.db`              |
+
+`shop` is the `appCode` in lower case. Characters that are not allowed in SQL become
+`_`. Set `DB_SCHEMA` for another name. The option `prefix` of the connection changes the
+start of the table names of a module.
+
+With tables from version 3 the start fails with an explanation. Nothing is moved on its
+own. To move them:
+
+1. **Prepare.** Change SQL of your own that names a table, also in old updates, because
+   the move runs before them:
+
+   ```ts
+   // Before
+   await db.runScripts({
+     exec: `DELETE FROM ${db.schemaName}.card WHERE num < 1`,
+     param: [],
+   });
+
+   // After
+   const schema = db.getSchema();
+   await schema.sql`DELETE FROM ${schema.tableName('Card')} WHERE num < ${1}`;
+   ```
+
+2. **Back up** the database, and stop all processes of the app. Version 3 does not find
+   the tables any more after the move. The way back is the backup.
+3. **Move.** Start the app once with `DB_MOVE_TO_PREFIX=true`. Every module moves its
+   tables in one transaction. If one fails, the start ends, and the next one continues
+   with the modules that are missing.
+4. **Check** the log. It names every table with its old and new name.
+5. **Remove** the setting.
+
+Tables, views, triggers and types without an entity move as well. The `schema` of a
+`foreignKey` is still the name of the other module. See the `MIGRATION.md` of your
+bundle for details of the database.
+
 ### Events keep all functions
 
 `on()` adds a function, before it replaced the one that was already there. All
@@ -118,7 +162,9 @@ its SQL.
 
 Classes based on `CoreDBCon` still work, but their `transaction()` only runs the
 function and undoes nothing. For a SQL database, extend `CoreSQLCon` instead. It needs a
-`dialect` and a `schemaDriver`. If you
+`dialect` and a `schemaDriver`. Its constructor takes the module and options
+instead of a schema. Call `prepareTables()` at the end of `connect()` and
+`unregister()` in `disconnect()`. If you
 implement `IDataBase` without `CoreDBCon`, add `transaction`.
 
 ## From 2.0 to 3.0

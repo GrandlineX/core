@@ -3,6 +3,7 @@ import type {
   ICoreCache,
   ICoreClient,
   ICoreKernel,
+  ICoreKernelModule,
   ICorePresenter,
   IDataBase,
   QInterfaceSearch,
@@ -11,12 +12,22 @@ import type {
 } from '../lib';
 import CoreDBCon from './CoreDBCon';
 import type CoreEntity from './CoreEntity';
-import type { EntityConfig, EUpDateProperties, IEntity } from './annotation';
+import {
+  type ColumnProps,
+  type EntityConfig,
+  type EUpDateProperties,
+  getEntityMeta,
+  type IEntity,
+} from './annotation';
 import {
   buildOrder,
   buildSearch,
   type CoreTransactions,
   entityToRow,
+  getRelation,
+  MAX_NAME,
+  type Relation,
+  toSQLName,
   rowToEntity,
   type SQLDialect,
   type SQLSchemaDriver,
@@ -25,9 +36,27 @@ import {
   toWholeNumber,
 } from './sql';
 
+/** The started connections of each kernel */
+const connections = new WeakMap<
+  object,
+  Set<CoreSQLCon<any, any, any, any, any, any, any, any>>
+>();
+
+/** Settings of a connection */
+export interface SQLOptions {
+  /** Log every query */
+  printLog?: boolean;
+
+  /** Start of all table names of the module, by default its name */
+  prefix?: string;
+}
+
 /**
  * Base class for SQL databases. It builds the queries, a subclass provides the
  * connection and the {@link SQLDialect}.
+ *
+ * All modules of an app share one schema. Their tables start with a prefix, the table of
+ * the entity `Card` in the module `task` is `task_card`.
  *
  * @template D - The raw connection
  * @template R - The result of a query in {@link runScripts}
@@ -47,8 +76,217 @@ export default abstract class CoreSQLCon<
 
   abstract readonly schemaDriver: SQLSchemaDriver;
 
+  /** Start of all table names of this module */
+  readonly prefix: string;
+
   /** A new database without its config table */
   private isEmpty = false;
+
+  /**
+   * @param schemaName by default the setting `DB_SCHEMA`, or else the `appCode`
+   */
+  protected constructor(
+    dbVersion: string,
+    module: ICoreKernelModule<K, X, P, C, Y>,
+    options: SQLOptions = {},
+    schemaName: string = CoreSQLCon.getSchemaName(module),
+  ) {
+    super(dbVersion, schemaName, module);
+    this.prefix = toSQLName(options.prefix ?? module.getName());
+  }
+
+  /** The setting `DB_SCHEMA`, or else the `appCode` */
+  static getSchemaName(
+    module: ICoreKernelModule<any, any, any, any, any>,
+  ): string {
+    const kernel = module.getKernel();
+    const own = kernel.getConfigStore().get('DB_SCHEMA');
+    if (own && toSQLName(own) !== own.toLowerCase()) {
+      throw new Error(`DB_SCHEMA is not a valid name: ${own}`);
+    }
+    return toSQLName(own || kernel.getAppCode());
+  }
+
+  /** Find tables of this module as version 3 named them, and return where they are */
+  protected abstract findOldTables(): Promise<string | null>;
+
+  /** Give the tables of version 3 their new names */
+  protected abstract moveOldTables(): Promise<void>;
+
+  /**
+   * Has to be called at the end of {@link connect}, as soon as queries work. Finds out
+   * if the tables exist, and moves those of version 3 if `DB_MOVE_TO_PREFIX` is set.
+   */
+  protected async prepareTables(): Promise<void> {
+    this.register();
+    const config = this.prefixed('config');
+    const hasTables = async () =>
+      (await this.schemaDriver.inspect([config])).has(config);
+    if (await hasTables()) {
+      this.setNew(false);
+      return;
+    }
+    const old = await this.findOldTables();
+    if (!old) {
+      this.setNew(true);
+      return;
+    }
+    if (!this.canMove()) {
+      throw this.moveError(old);
+    }
+    this.log(`Move tables from ${old} to ${this.tablePath('*')}`);
+    await this.moveOldTables();
+    if (!(await hasTables())) {
+      throw this.lError(`Moving the tables from ${old} failed`);
+    }
+    this.setNew(false);
+  }
+
+  /** The setting `DB_MOVE_TO_PREFIX` allows to move the tables of version 3 */
+  protected canMove(): boolean {
+    return this.getConfigStore().get('DB_MOVE_TO_PREFIX') === 'true';
+  }
+
+  protected moveError(old: string): Error {
+    return this.lError(
+      `Found tables of version 3 in ${old}. Back up the database, then start once with DB_MOVE_TO_PREFIX=true to move them to ${this.tablePath('*')}`,
+    );
+  }
+
+  /** Has to be called by {@link disconnect} */
+  protected unregister(): void {
+    connections.get(this.getKernel())?.delete(this);
+  }
+
+  private register(): void {
+    const kernel = this.getKernel();
+    const all = connections.get(kernel) ?? new Set();
+    const mine = this.getTableNames();
+    mine.forEach((table) => {
+      if (table.length > MAX_NAME) {
+        throw this.lError(
+          `The table name ${table} is longer than ${MAX_NAME} characters. Set a shorter prefix`,
+        );
+      }
+    });
+    all.forEach((el) => {
+      // A module can have a second connection
+      const isSame = el.getModule().getName() === this.getModule().getName();
+      if (el === this || isSame || !this.sharesTables(el)) {
+        return;
+      }
+      const twice =
+        el.prefix === this.prefix
+          ? this.prefix
+          : el.getTableNames().find((table) => mine.includes(table));
+      if (twice) {
+        throw this.lError(
+          `The modules ${el.getModule().getName()} and ${this.getModule().getName()} both use ${twice}. Set another prefix`,
+        );
+      }
+    });
+    all.add(this);
+    connections.set(kernel, all);
+  }
+
+  private getTableNames(): string[] {
+    return [
+      this.prefixed('config'),
+      ...this.getEntityWrappers().map((el) => this.prefixed(el.getTableName())),
+    ];
+  }
+
+  private sharesTables(
+    other: CoreSQLCon<any, any, any, any, any, any, any, any>,
+  ): boolean {
+    return (
+      other.dialect === this.dialect && other.schemaName === this.schemaName
+    );
+  }
+
+  /** All started connections that use the same tables, this one first */
+  private getConnections(): CoreSQLCon<
+    any,
+    any,
+    any,
+    any,
+    any,
+    any,
+    any,
+    any
+  >[] {
+    const all = [...(connections.get(this.getKernel()) ?? [])];
+    return [this, ...all.filter((el) => el !== this && this.sharesTables(el))];
+  }
+
+  /** Name of a table with the prefix of this module */
+  prefixed(table: string): string {
+    return `${this.prefix}_${table}`;
+  }
+
+  /**
+   * Table a column refers to. Entities of other modules are found if their database
+   * has started before. The `schema` of a `foreignKey` is the name of such a module.
+   */
+  getRelation(props: ColumnProps): Relation | null {
+    const relation = getRelation(props);
+    if (!relation) {
+      return null;
+    }
+    const { table, key, schema } = relation;
+    const all = this.getConnections();
+    if (props.references) {
+      const target = props.references();
+      const name = getEntityMeta(target.prototype)?.name ?? '';
+      const owner = this.getEntities().has(name)
+        ? this
+        : all.find((el) =>
+            [...el.getEntities().values()].some(
+              (entity) => entity.constructor === target,
+            ),
+          );
+      return { table: (owner ?? this).prefixed(table), key };
+    }
+    if (!schema) {
+      return { table: this.prefixed(table), key };
+    }
+    const owner = all.find(
+      (el) => el.getModule().getName() === schema || el.prefix === schema,
+    );
+    return owner ? { table: owner.prefixed(table), key } : relation;
+  }
+
+  /**
+   * Clear the cache of all entities that a delete in this table may have changed, by
+   * the rules `cascade` and `set null`
+   */
+  async clearDependents(tableName: string): Promise<void> {
+    const all = this.getConnections().flatMap((con) =>
+      con.getEntityWrappers().map((wrapper) => ({
+        wrapper,
+        table: con.prefixed(wrapper.getTableName()),
+        targets: [...wrapper.getPropMap().values()]
+          .filter(
+            (el) => el?.onDelete === 'cascade' || el?.onDelete === 'set null',
+          )
+          .map((el) => con.getRelation(el!)?.table),
+      })),
+    );
+    const found = new Set<string>();
+    const visit = (target: string) =>
+      all.forEach(({ table, targets }) => {
+        if (targets.includes(target) && !found.has(table)) {
+          found.add(table);
+          visit(table);
+        }
+      });
+    visit(this.prefixed(tableName));
+    for (const { wrapper, table } of all) {
+      if (found.has(table)) {
+        await wrapper.clearCache();
+      }
+    }
+  }
 
   /** Can be shared by several connections. Throws if there is no connection. */
   protected abstract getTransactions(): CoreTransactions<any>;
@@ -257,7 +495,9 @@ export default abstract class CoreSQLCon<
     entity: E,
   ): Promise<boolean> {
     await this.getSchema().createTable(
-      describeEntity(this.dialect, className, entity),
+      describeEntity(this.dialect, this.prefixed(className), entity, (props) =>
+        this.getRelation(props),
+      ),
     );
     return true;
   }
@@ -300,9 +540,9 @@ export default abstract class CoreSQLCon<
     }
   }
 
-  /** Name of a table with its schema */
+  /** Name of a table with its schema and prefix */
   protected tablePath(name: string): string {
-    return `${this.schemaName}.${name}`;
+    return `${this.schemaName}.${this.prefixed(name)}`;
   }
 
   /** Result of a delete */

@@ -8,6 +8,7 @@ import {
   describeColumns,
   describeEntity,
   type ForeignKeyState,
+  type Relation,
   sameColumns,
   sameColumnSet,
   sameName,
@@ -19,6 +20,12 @@ export interface SchemaConnection {
   readonly schemaName: string;
   readonly dialect: SQLDialect;
   readonly schemaDriver: SQLSchemaDriver;
+
+  /** Name of a table with the prefix of the module */
+  prefixed(table: string): string;
+
+  /** Table a column refers to, with the prefix of its module */
+  getRelation(props: ColumnProps): Relation | null;
 
   /** Entities by their class name */
   getEntities(): Map<string, IEntity>;
@@ -43,8 +50,8 @@ const asList = (fields: string | string[]) =>
   Array.isArray(fields) ? fields : [fields];
 
 /**
- * Creates and changes the tables of a SQL database. Tables are named by the class of
- * their entity. Every function first checks if its work is already done, so an update
+ * Creates and changes the tables of a module in a SQL database. Tables are named by
+ * the class of their entity, the prefix of the module is added. Every function first checks if its work is already done, so an update
  * also works if a table was created from a newer class.
  */
 export class CoreSchema {
@@ -56,9 +63,7 @@ export class CoreSchema {
 
   /** Name of a table with its schema */
   tableName(className: string): SQLName {
-    return new SQLName(
-      `${this.con.schemaName}.${CoreSchema.toTable(className)}`,
-    );
+    return new SQLName(`${this.con.schemaName}.${this.toTable(className)}`);
   }
 
   /** Run SQL of your own. Values become parameters. */
@@ -140,8 +145,8 @@ export class CoreSchema {
   }
 
   async renameTable(from: string, to: string): Promise<void> {
-    const old = CoreSchema.toTable(from);
-    const name = CoreSchema.toTable(to);
+    const old = this.toTable(from);
+    const name = this.toTable(to);
     const tables = await this.con.schemaDriver.inspect([old, name]);
     const table = tables.get(old);
     if (tables.has(name)) {
@@ -447,7 +452,7 @@ export class CoreSchema {
       throw new Error(`Unknown entity: ${unknown.join(', ')}`);
     }
     const fields = [...entities].map(([className, entity]) => ({
-      table: CoreSchema.toTable(className),
+      table: this.toTable(className),
       columns: this.dateFields(entity).filter(
         (el) => !skip[className]?.includes(el),
       ),
@@ -605,7 +610,7 @@ export class CoreSchema {
   }
 
   private async load(className: string): Promise<TableState> {
-    const name = CoreSchema.toTable(className);
+    const name = this.toTable(className);
     const table = (await this.con.schemaDriver.inspect([name])).get(name);
     if (!table) {
       throw new Error(`Table ${name} not found`);
@@ -620,8 +625,9 @@ export class CoreSchema {
     }
     return describeEntity(
       this.con.dialect,
-      CoreSchema.toTable(className),
+      this.toTable(className),
       entity,
+      this.resolve,
     );
   }
 
@@ -646,10 +652,15 @@ export class CoreSchema {
         `${className} has no field ${field}. Describe it with "column"`,
       );
     }
-    const table = CoreSchema.toTable(className);
+    const table = this.toTable(className);
     return {
       props,
-      state: describeColumns(this.con.dialect, table, [[field, props]]),
+      state: describeColumns(
+        this.con.dialect,
+        table,
+        [[field, props]],
+        this.resolve,
+      ),
     };
   }
 
@@ -669,7 +680,10 @@ export class CoreSchema {
     await this.con.runScripts({ exec, param: [] });
   }
 
-  private static toTable(className: string): string {
-    return XUtil.camelToSnakeCase(className);
+  private toTable(className: string): string {
+    return this.con.prefixed(XUtil.camelToSnakeCase(className));
   }
+
+  private readonly resolve = (props: ColumnProps) =>
+    this.con.getRelation(props);
 }
