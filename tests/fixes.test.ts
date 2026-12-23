@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
-import { mkdtempSync } from 'node:fs';
+import { afterAll, afterEach, describe, expect, test, vi } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -46,11 +46,17 @@ class Mod extends CoreKernelModule<ICoreKernel<any>, any, null, any, null> {
   }
 }
 
+const temp = mkdtempSync(path.join(tmpdir(), 'glx-core-'));
+
+afterAll(() => {
+  rmSync(temp, { recursive: true, force: true });
+});
+
 function createKernel() {
   const kernel = new TestKernel(
     'TestKernel',
     'tkernel',
-    mkdtempSync(path.join(tmpdir(), 'glx-core-')),
+    mkdtempSync(path.join(temp, 'home-')),
   );
   kernel.setBaseModule(new Mod('base', kernel));
   return kernel;
