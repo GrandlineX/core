@@ -381,7 +381,7 @@ export default abstract class CoreDBCon<
   /**
    * Delete Entity object by ID
    * @param className
-   * @param id
+   * @param e_id
    */
   abstract deleteEntityById(className: string, e_id: string): Promise<boolean>;
 

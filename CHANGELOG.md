@@ -64,6 +64,7 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - `upsert` is a single step if the search has the fields of a unique constraint, so several calls at the same time no longer create the object twice
 - `populate` returns `null` in the field if the object does not exist
 - Fields with the `dataType` `serial` can be `null` in a new object, the database sets the next number
+- The README describes installation, use and settings, and links to the new documentation
 ### Fixed
 - The entity cache is cleared after a change instead of before it. Somebody who read at the same moment could put the old object back, and it stayed there
 - An error in `loop()` of a `CoreLoopService` no longer ends the process, it is logged and the next run is planned

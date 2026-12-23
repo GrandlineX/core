@@ -7,7 +7,7 @@ import type { ColumnOptions, SQLName } from './sql';
 /**
  * Represents a migration step that updates the database schema or data from one
  * version to another.
- * The update logic is encapsulated in the {@link performe} method, which must
+ * The update logic is encapsulated in the {@link perform} method, which must
  * be implemented by subclasses.  Updates can be chained by setting a
  * successor via {@link setNext}.  The {@link update} method runs the current
  * step, persists the new version and then recursively triggers the next step.

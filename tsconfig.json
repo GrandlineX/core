@@ -20,10 +20,19 @@
   },
   "include": ["src", "tests"],
   "typedocOptions": {
+    "name": "@grandlinex/core",
     "entryPoints": [
       "./src"
     ],
     "out": "docs",
-    "exclude": "node_modules"
+    "exclude": "node_modules",
+    "includeVersion": true,
+    "validation": {
+      "notExported": false
+    },
+    "navigationLinks": {
+      "Documentation": "https://www.grandlinex.com/docs/packages/core/",
+      "GitHub": "https://github.com/GrandlineX/core"
+    }
   }
 }

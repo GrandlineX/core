@@ -1,7 +1,7 @@
 {
   "name": "@grandlinex/core",
   "version": "4.0.0-alpha.1",
-  "description": "Core module",
+  "description": "Modules, services, entities and configuration. The base of every GrandLineX package",
   "type": "module",
   "exports": {
     ".": {
@@ -54,8 +54,14 @@
   "dependencies": {
     "reflect-metadata": "0.2.2"
   },
-  "peerDependencies": { "vitest": ">=4.1.10" },
-  "peerDependenciesMeta": { "vitest": { "optional": true } },
+  "peerDependencies": {
+    "vitest": ">=4.1.10"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "24.13.3",
     "@typescript-eslint/eslint-plugin": "7.18.0",
@@ -75,12 +81,18 @@
     "typedoc": "0.28.20",
     "typescript": "6.0.3"
   },
-  "homepage": "https://www.grandlinex.com/",
+  "homepage": "https://www.grandlinex.com/docs/packages/core/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/GrandlineX/core.git"
+    "url": "git+https://github.com/GrandlineX/core.git"
   },
   "engines": {
     "node": ">=22.0.0"
+  },
+  "bugs": {
+    "url": "https://github.com/GrandlineX/core/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

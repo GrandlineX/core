@@ -11,14 +11,14 @@ export type SemElement = [string, (value: any | PromiseLike<any>) => void];
  * request receives a release callback; calling this callback frees a token
  * and triggers the next pending request.
  * <p>
- * Internally the semaphore tracks active tokens in a {@link Map} and pending
- * requests in an array. The {@link request} method returns a {@link Promise}
+ * Internally the semaphore tracks active tokens in a `Map` and pending
+ * requests in an array. The {@link request} method returns a `Promise`
  * that resolves to a release function. The release function removes the
  * token from the active set and potentially starts the next pending request.
  * <p>
  * The semaphore is thread‑safe with respect to the event loop, as all state
  * mutations occur synchronously within the call stack of the {@link request}
- * and {@link release} methods.
+ * method and of the release function.
  *
  * @param {number} [max=1] - The maximum number of concurrent operations allowed.
  */

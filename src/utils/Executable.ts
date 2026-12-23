@@ -9,7 +9,7 @@ export type ExecutableOptions = SpawnOptionsWithoutStdio & {
 /**
  * Executes a shell command and streams its output.
  *
- * The {@link Executable} class uses Node.js's {@link child_process.spawn} to run
+ * The {@link Executable} class uses Node.js's `child_process.spawn` to run
  * a given command. It collects the standard output and error streams,
  * optionally forwards the data through callbacks provided in the options
  * object, and resolves a promise once the child process exits.
