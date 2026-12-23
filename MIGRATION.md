@@ -80,6 +80,33 @@ class AddIndex extends CoreDBUpdate<ShopDb> {
 }
 ```
 
+### Tables are compared at the start
+
+If a table differs from its entity, the log shows a warning at every start, for
+example `shop_item: index (owner) is missing`. Nothing is changed. Tables from
+version 3 cause no warnings if they match your classes.
+
+To fix a difference, write a `CoreDBUpdate`. It has functions for all changes, so you
+need no SQL of your own:
+
+```ts
+class AddOwner extends CoreDBUpdate<ShopDb> {
+  constructor(db: ShopDb) {
+    super('1', '2', db);
+  }
+
+  async perform(): Promise<boolean> {
+    await this.addColumn('Item', 'owner', { fill: defaultOwner });
+    await this.addUnique('Item', ['owner', 'name']);
+    await this.sql`DELETE FROM ${this.table('Item')} WHERE amount < ${1}`;
+    return true;
+  }
+}
+```
+
+Type, default and constraints come from the class. Every function first checks if its
+work is already done.
+
 ### Lists check their order
 
 `getObjList` throws an error if `order` names a field that the entity does not have,
@@ -90,7 +117,8 @@ its SQL.
 ### Database connections of your own
 
 Classes based on `CoreDBCon` still work, but their `transaction()` only runs the
-function and undoes nothing. For a SQL database, extend `CoreSQLCon` instead. If you
+function and undoes nothing. For a SQL database, extend `CoreSQLCon` instead. It needs a
+`dialect` and a `schemaDriver`. If you
 implement `IDataBase` without `CoreDBCon`, add `transaction`.
 
 ## From 2.0 to 3.0

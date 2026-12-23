@@ -1,6 +1,8 @@
 import type { IBaseDBUpdate } from '../lib';
 import CoreDBCon from './CoreDBCon';
 import CoreDBPrefab from './CoreDBPrefab';
+import type { ColumnProps } from './annotation';
+import type { ColumnOptions, SQLName } from './sql';
 
 /**
  * Represents a migration step that updates the database schema or data from one
@@ -42,7 +44,7 @@ export default abstract class CoreDBUpdate<
 
   async update(): Promise<boolean> {
     if (this.useTransaction) {
-      await this.db.transaction(() => this.step());
+      await this.db.updateTransaction(() => this.step());
     } else {
       await this.step();
     }
@@ -62,6 +64,130 @@ export default abstract class CoreDBUpdate<
   }
 
   abstract perform(): Promise<boolean>;
+
+  /** Create the table of an entity, and those it refers to */
+  protected async createTable(className: string): Promise<void> {
+    await this.db.getSchema().createTables(className);
+  }
+
+  protected async renameTable(from: string, to: string): Promise<void> {
+    await this.db.getSchema().renameTable(from, to);
+  }
+
+  protected async dropTable(className: string): Promise<void> {
+    await this.db.getSchema().dropTable(className);
+  }
+
+  /** Add a column as the class describes it, with its constraints and index */
+  protected async addColumn(
+    className: string,
+    field: string,
+    options?: ColumnOptions,
+  ): Promise<void> {
+    await this.db.getSchema().addColumn(className, field, options);
+  }
+
+  protected async renameColumn(
+    className: string,
+    from: string,
+    to: string,
+  ): Promise<void> {
+    await this.db.getSchema().renameColumn(className, from, to);
+  }
+
+  /** Change type, default and `NOT NULL` of a column to what the class describes */
+  protected async alterColumn(
+    className: string,
+    field: string,
+    options?: ColumnOptions,
+  ): Promise<void> {
+    await this.db.getSchema().alterColumn(className, field, options);
+  }
+
+  /** Delete a column together with all constraints and indexes that use it */
+  protected async dropColumn(className: string, field: string): Promise<void> {
+    await this.db.getSchema().dropColumn(className, field);
+  }
+
+  protected async addIndex(
+    className: string,
+    fields: string | string[],
+  ): Promise<void> {
+    await this.db.getSchema().addIndex(className, fields);
+  }
+
+  protected async dropIndex(
+    className: string,
+    fields: string | string[],
+  ): Promise<void> {
+    await this.db.getSchema().dropIndex(className, fields);
+  }
+
+  protected async addUnique(
+    className: string,
+    fields: string | string[],
+  ): Promise<void> {
+    await this.db.getSchema().addUnique(className, fields);
+  }
+
+  protected async dropUnique(
+    className: string,
+    fields: string | string[],
+  ): Promise<void> {
+    await this.db.getSchema().dropUnique(className, fields);
+  }
+
+  /** Add the foreign key of a column, or replace one with another target or rule */
+  protected async addForeignKey(
+    className: string,
+    field: string,
+    column?: ColumnProps,
+  ): Promise<void> {
+    await this.db.getSchema().addForeignKey(className, field, column);
+  }
+
+  protected async dropForeignKey(
+    className: string,
+    field: string,
+  ): Promise<void> {
+    await this.db.getSchema().dropForeignKey(className, field);
+  }
+
+  /** Add the conditions of `@Check` that the table does not have yet */
+  protected async addChecks(className: string): Promise<void> {
+    await this.db.getSchema().addChecks(className);
+  }
+
+  /** Remove the conditions that the class does not have any more */
+  protected async dropChecks(className: string): Promise<void> {
+    await this.db.getSchema().dropChecks(className);
+  }
+
+  /**
+   * Convert all fields with the `dataType` `date` from local time to UTC, once after
+   * the change from version 3 if the app did not run in UTC.
+   * @param zone time zone the app ran in, such as `Europe/Berlin`
+   * @param skip fields that are in UTC already, by class name
+   */
+  protected async convertDatesToUTC(
+    zone: string,
+    skip?: Record<string, string[]>,
+  ): Promise<void> {
+    await this.db.getSchema().convertDatesToUTC(zone, skip);
+  }
+
+  /** Name of a table for {@link sql} */
+  protected table(className: string): SQLName {
+    return this.db.getSchema().tableName(className);
+  }
+
+  /** Run SQL of your own and return its rows. Values become parameters. */
+  protected async sql<E = any>(
+    strings: TemplateStringsArray,
+    ...values: unknown[]
+  ): Promise<E[]> {
+    return this.db.getSchema().sql<E>(strings, ...values);
+  }
 
   async updateNext(): Promise<boolean> {
     if (this.nextUpdate !== null) {

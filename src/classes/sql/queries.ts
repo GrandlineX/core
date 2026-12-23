@@ -170,8 +170,12 @@ export function rowToEntity<E extends IEntity>(
 ): E {
   const entity = { ...row };
   config.meta.forEach((meta, key) => {
-    if (key in entity) {
-      entity[key] = dialect.fromDb(meta, entity[key]);
+    // PostgreSQL returns the names of columns in lower case
+    const name = String(key);
+    const column = name in row ? name : name.toLowerCase();
+    if (column in row) {
+      delete entity[column];
+      entity[name] = dialect.fromDb(meta, row[column]);
     }
   });
   return entity;

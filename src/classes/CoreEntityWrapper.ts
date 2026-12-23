@@ -222,16 +222,24 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
 
   async delete(e_id: string): Promise<boolean> {
     await this.dropFromCache([e_id]);
-    return this.e_con.deleteEntityById(this.className, e_id);
+    const result = await this.e_con.deleteEntityById(this.className, e_id);
+    await this.e_con.clearDependents?.(this.className);
+    return result;
   }
 
   async deleteBulk(e_id: string[]): Promise<boolean> {
     await this.dropFromCache(e_id);
-    return this.e_con.deleteEntityBulkById(this.className, e_id);
+    const result = await this.e_con.deleteEntityBulkById(this.className, e_id);
+    await this.e_con.clearDependents?.(this.className);
+    return result;
   }
 
   async init(): Promise<boolean> {
     return this.e_con.initEntity(this.className, this.getIns());
+  }
+
+  getTableName(): string {
+    return this.className;
   }
 
   getPropMap(): ColumnPropMap<E> {
@@ -242,17 +250,28 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     return this.ownCache === undefined ? this.getCache() : this.ownCache;
   }
 
-  /** In a transaction the cache keeps the old state until it is over. */
+  /** Remove all objects of this entity from the cache */
+  async clearCache(): Promise<void> {
+    await this.changeCache((cache) => cache.clearAllE(this.className));
+  }
+
   private async dropFromCache(e_id: string[]): Promise<void> {
+    await this.changeCache(async (cache) => {
+      for (const id of e_id) {
+        await cache.deleteE(this.className, id);
+      }
+    });
+  }
+
+  /** In a transaction the cache keeps the old state until it is over. */
+  private async changeCache(
+    fn: (cache: ICoreCache) => Promise<void>,
+  ): Promise<void> {
     const cache = this.findCache();
     if (!cache) {
       return;
     }
-    const drop = async () => {
-      for (const id of e_id) {
-        await cache.deleteE(this.className, id);
-      }
-    };
+    const drop = () => fn(cache);
     if (this.e_con.isInTransaction?.() && this.e_con.afterTransaction) {
       await this.e_con.afterTransaction(drop);
     } else {

@@ -24,6 +24,7 @@ import {
   type IEntity,
   validateEntity,
 } from './annotation';
+import { type CoreSchema, getRelation } from './sql';
 import { XUtil } from '../utils';
 
 export default abstract class CoreDBCon<
@@ -189,9 +190,7 @@ export default abstract class CoreDBCon<
     // All or nothing, otherwise the next start takes the database for complete
     await this.transaction(async () => {
       await this.createStructure();
-      for (const wrapper of this.wrapperMap.values()) {
-        await wrapper.init();
-      }
+      await this.createTables();
       await this.initNewDB();
       await this.initNew?.();
     });
@@ -209,6 +208,64 @@ export default abstract class CoreDBCon<
    */
   protected async createStructure(): Promise<void> {
     this.debug('no structure');
+  }
+
+  /**
+   * Create the tables of all entities of a new database
+   */
+  protected async createTables(): Promise<void> {
+    for (const wrapper of this.wrapperMap.values()) {
+      await wrapper.init();
+    }
+  }
+
+  /** The registered entities by their class name */
+  getEntities(): Map<string, CoreEntity> {
+    return new Map(
+      [...this.wrapperMap].map(([name, wrapper]) => [name, wrapper.getIns()]),
+    );
+  }
+
+  /**
+   * Create and change tables. Only SQL databases have it.
+   */
+  getSchema(): CoreSchema {
+    throw this.lError('This database has no tables that can be changed');
+  }
+
+  /**
+   * The transaction of a {@link CoreDBUpdate}
+   */
+  async updateTransaction<T>(fn: () => Promise<T>): Promise<T> {
+    return this.transaction(fn);
+  }
+
+  /**
+   * Clear the cache of all entities that a delete in this table may have changed, by
+   * the rules `cascade` and `set null`
+   */
+  async clearDependents(tableName: string): Promise<void> {
+    const found = new Set<string>();
+    const visit = (target: string) => {
+      this.wrapperMap.forEach((wrapper) => {
+        const table = wrapper.getTableName();
+        const depends = [...wrapper.getPropMap().values()].some(
+          (props) =>
+            (props?.onDelete === 'cascade' || props?.onDelete === 'set null') &&
+            getRelation(props)?.table === target,
+        );
+        if (depends && !found.has(table)) {
+          found.add(table);
+          visit(table);
+        }
+      });
+    };
+    visit(tableName);
+    for (const wrapper of this.wrapperMap.values()) {
+      if (found.has(wrapper.getTableName())) {
+        await wrapper.clearCache();
+      }
+    }
   }
 
   /**

@@ -64,10 +64,13 @@ export class EntityValidator {
     key: string,
     value: unknown,
   ): boolean {
-    if (value === undefined) return false;
-
     const meta = metaContainer.get(key);
     if (!meta) return false;
+
+    // The database sets the next number
+    if (meta.dataType === 'serial' && (value ?? null) === null) return true;
+
+    if (value === undefined) return false;
 
     if (meta.canBeNull && value === null) return true;
 

@@ -18,6 +18,7 @@ import type {
   IEntity,
 } from './annotation';
 import CoreDBCon from './CoreDBCon';
+import type { CoreSchema } from './sql';
 
 /**
  * Abstract base class for database prefabs that wrap a CoreDBCon instance.
@@ -102,6 +103,18 @@ export default abstract class CoreDBPrefab<
 
   async transaction<E>(fn: () => Promise<E>): Promise<E> {
     return this.db.transaction(fn);
+  }
+
+  async updateTransaction<E>(fn: () => Promise<E>): Promise<E> {
+    return this.db.updateTransaction(fn);
+  }
+
+  getSchema(): CoreSchema {
+    return this.db.getSchema();
+  }
+
+  async clearDependents(tableName: string): Promise<void> {
+    await this.db.clearDependents(tableName);
   }
 
   isInTransaction(): boolean {

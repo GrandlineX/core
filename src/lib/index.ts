@@ -42,6 +42,9 @@ export interface ICoreEntityHandler<C extends ICoreCache | null = any>
   /** Run a function as soon as the current transaction is over */
   afterTransaction?(fn: () => Promise<void>): Promise<void>;
 
+  /** Called after rows were deleted, the database may have changed others with them */
+  clearDependents?(tableName: string): Promise<void>;
+
   createEntity<E extends IEntity>(
     config: EntityConfig<E>,
     entity: EProperties<E>,

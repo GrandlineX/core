@@ -19,6 +19,9 @@ import {
   entityToRow,
   rowToEntity,
   type SQLDialect,
+  type SQLSchemaDriver,
+  CoreSchema,
+  describeEntity,
   toWholeNumber,
 } from './sql';
 
@@ -40,7 +43,9 @@ export default abstract class CoreSQLCon<
   C extends ICoreCache | null = any,
   Y extends ICorePresenter<any> | null = any,
 > extends CoreDBCon<D, R, M, K, X, P, C, Y> {
-  protected abstract readonly dialect: SQLDialect;
+  abstract readonly dialect: SQLDialect;
+
+  abstract readonly schemaDriver: SQLSchemaDriver;
 
   /** A new database without its config table */
   private isEmpty = false;
@@ -50,9 +55,6 @@ export default abstract class CoreSQLCon<
 
   /** Number of rows that a query has changed */
   protected abstract affectedRows(result: R): number;
-
-  /** The columns of a table, as in `CREATE TABLE` */
-  abstract transformEntityKeys<E extends CoreEntity>(entity: E): string;
 
   async transaction<T>(fn: () => Promise<T>): Promise<T> {
     return this.getTransactions().run(fn);
@@ -95,6 +97,32 @@ export default abstract class CoreSQLCon<
     this.isEmpty = false;
   }
 
+  protected async createTables(): Promise<void> {
+    await this.getSchema().createTables();
+  }
+
+  getSchema(): CoreSchema {
+    return new CoreSchema(this);
+  }
+
+  async start(): Promise<void> {
+    await super.start();
+    if (!this.getNew()) {
+      await this.reportDifferences();
+    }
+  }
+
+  /** Without this, a missing column only shows with the first query */
+  private async reportDifferences(): Promise<void> {
+    try {
+      (await this.getSchema().compare()).forEach((el) =>
+        this.warn(`Database differs from the entities, ${el}`),
+      );
+    } catch (e) {
+      this.warn('Cannot compare the database with the entities', e);
+    }
+  }
+
   async initNewDB(): Promise<void> {
     this.debug('no init');
   }
@@ -103,6 +131,14 @@ export default abstract class CoreSQLCon<
     config: EntityConfig<E>,
     entity: E,
   ): Promise<E> {
+    const serial = [...config.meta.keys()].filter(
+      (key) =>
+        config.meta.get(key)?.dataType === 'serial' &&
+        (entity[key] ?? null) === null,
+    );
+    if (serial.length > 0) {
+      return this.createNumbered(config, entity, serial);
+    }
     const [keys, values, param] = entityToRow(this.dialect, config, entity);
     const changed = await this.change({
       exec: `INSERT INTO ${this.tablePath(config.className)}(${keys.join(', ')})
@@ -220,13 +256,9 @@ export default abstract class CoreSQLCon<
     className: string,
     entity: E,
   ): Promise<boolean> {
-    await this.runScripts({
-      exec: `CREATE TABLE ${this.tablePath(className)}
-             (
-                 ${this.transformEntityKeys<E>(entity)}
-             );`,
-      param: [],
-    });
+    await this.getSchema().createTable(
+      describeEntity(this.dialect, className, entity),
+    );
     return true;
   }
 
@@ -276,6 +308,35 @@ export default abstract class CoreSQLCon<
   /** Result of a delete */
   protected isDeleted(deleted: number, expected: number): boolean {
     return deleted === expected;
+  }
+
+  /** The database sets the numbers of the `serial` fields */
+  private async createNumbered<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    entity: E,
+    serial: (keyof E)[],
+  ): Promise<E> {
+    const table = this.tablePath(config.className);
+    const rest = { ...entity };
+    serial.forEach((key) => delete rest[key]);
+    const [keys, values, param] = entityToRow(this.dialect, config, rest);
+    serial.forEach((key) => {
+      const next = this.dialect.nextSerial(table, String(key));
+      if (next) {
+        keys.push(key);
+        values.push(next);
+      }
+    });
+    const { rows } = await this.queryScript<any>({
+      exec: `INSERT INTO ${table}(${keys.join(', ')})
+             VALUES (${values.join(', ')})
+             RETURNING ${serial.join(', ')};`,
+      param,
+    });
+    if (rows.length !== 1) {
+      throw this.lError('Cant create entity');
+    }
+    return Object.assign(entity, rowToEntity(this.dialect, config, rows[0]));
   }
 
   private idFilter(e_id: string[], param: unknown[]): string {

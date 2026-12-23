@@ -11,6 +11,13 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - `CoreSQLCon`, a base class for SQL databases that only needs a connection and a `SQLDialect`
 - `CoreTransactions`, the transactions of `CoreSQLCon` for connections of your own
 - `TestLib.testTransaction`: tests for the transactions of a database connection
+- `@Unique`, `@Index` and `@Check` for constraints and indexes of an entity
+- `@Column` accepts `references`, `onDelete`, `default`, `index` and `dbType`, a type of the database such as `SMALLINT`
+- `CoreDBUpdate` has functions to create, change and delete tables, columns, indexes and constraints, and `sql` for queries of your own. They work with every SQL database
+- `convertDatesToUTC(zone)` in `CoreDBUpdate`: converts dates that version 3 wrote in local time
+- SQL databases compare their tables with the entities at the start and log a warning for every difference. Nothing is changed
+- Deleting an object also clears the cache of entities that the database changes with it
+- `TestLib.testSQL` and `TestLib.testSchema`: tests for the queries and tables of a SQL database
 ### Changed
 - Start of version 4, all GrandLineX packages use the same major and minor version
 - Breaking: an event can have several functions, a second `on()` no longer replaces the first one
@@ -21,6 +28,8 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - Breaking: an update of the database runs in a transaction together with its new version. `useTransaction = false` turns it off
 - Breaking: a new database is created in one transaction, with all tables, `initNewDB` and `initPrefabDB`
 - Breaking: `IDataBase` has the function `transaction`
+- Breaking: `CoreSQLCon` creates the tables, sorted by their foreign keys. Constraints and indexes have fixed names
+- Fields with the `dataType` `serial` can be `null` in a new object, the database sets the next number
 ### Fixed
 - An error in `loop()` of a `CoreLoopService` no longer ends the process, it is logged and the next run is planned
 - `CoreLoopService.stop()` no longer waits forever if `loop()` did not call `next()`
@@ -31,6 +40,7 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - `InMemDB` sorts by all fields of `order` and compares dates in a search
 - A start that failed while creating the database no longer leaves an incomplete one behind that the next start takes for complete
 - Security: databases with `CoreSQLCon` check `order`, `limit` and `offset` of a list. Before, they went into the SQL as they were, so values from a request could inject SQL. Unknown fields and numbers that are not whole throw an error
+- Fields with upper case letters in their name, such as `startsAt`, are no longer missing in objects from PostgreSQL
 - `XUtil.getTimeStamp()`, and with it the log, showed one minute too many
 
 ## [3.0.0] - 2026-08-22

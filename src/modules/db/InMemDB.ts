@@ -202,6 +202,12 @@ export default class InMemDB extends CoreDBCon<Map<string, CoreEntity[]>> {
     if (!table) {
       throw this.lError('Cant create Entity');
     }
+    config.meta.forEach((meta, key) => {
+      if (meta?.dataType === 'serial' && (clone[key] ?? null) === null) {
+        const numbers = (table as E[]).map((el) => Number(el[key]) || 0);
+        (clone as any)[key] = Math.max(0, ...numbers) + 1;
+      }
+    });
     table.push(clone);
     return clone;
   }

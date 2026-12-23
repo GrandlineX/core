@@ -1,12 +1,19 @@
-import type { ColumnProps } from '../annotation';
+import type { ColumnProps, DataType } from '../annotation';
+import type { TableState } from './tables';
 
 /**
  * The differences between SQL databases, used by {@link CoreSQLCon} to build its
  * queries.
  */
 export interface SQLDialect {
-  /** For example `postgres` or `sqlite` */
+  /** For example `postgres` or `sqlite`, also the key in `dbType` of a column */
   readonly name: string;
+
+  /** Foreign keys can refer to another schema */
+  readonly crossSchema: boolean;
+
+  /** `CREATE TABLE` can refer to a table that does not exist yet */
+  readonly forwardReferences: boolean;
 
   /**
    * Placeholder of a parameter
@@ -14,11 +21,23 @@ export interface SQLDialect {
    */
   placeholder(index: number): string;
 
+  /** Column type of a data type */
+  type(dataType: DataType): string;
+
   /** Convert the value of a field to a parameter */
   toDb(meta: ColumnProps, value: unknown): unknown;
 
   /** Convert the value of a column to the value of the field */
   fromDb(meta: ColumnProps, value: unknown): unknown;
+
+  /** Convert a value in SQL of your own, where no column is known */
+  toParam(value: unknown): unknown;
+
+  /**
+   * SQL for the next number of a `serial` column. Undefined if the database does it
+   * by itself.
+   */
+  nextSerial(table: string, column: string): string | undefined;
 
   /**
    * Condition for a column that has one of the values
@@ -33,4 +52,43 @@ export interface SQLDialect {
 
   /** `LIMIT` and `OFFSET`, or an empty text without both */
   range(limit?: number, offset?: number): string;
+
+  createIndex(
+    schema: string,
+    table: string,
+    name: string,
+    columns: string[],
+  ): string;
+
+  dropIndex(schema: string, table: string, name: string): string;
+}
+
+/**
+ * Reads and changes the tables of a database, provided by the bundles.
+ */
+export interface SQLSchemaDriver {
+  /** Read tables, those that do not exist are missing in the result */
+  inspect(tables: string[]): Promise<Map<string, TableState>>;
+
+  /**
+   * Change type, default, `NOT NULL` and the constraints of a table. Columns and
+   * indexes are the same before and after.
+   */
+  change(before: TableState, after: TableState): Promise<void>;
+
+  /** Rename a table together with its constraints and indexes */
+  rename(table: TableState, name: string): Promise<void>;
+
+  /** Write types in the same way as {@link inspect}, to compare them */
+  normalizeTypes(types: string[]): Promise<string[]>;
+
+  /** Number the rows of a new `serial` column */
+  fillSerial(table: string, column: string): Promise<void>;
+
+  /** Convert columns with a date and time from local time to UTC */
+  convertToUTC(
+    table: TableState,
+    columns: string[],
+    zone: string,
+  ): Promise<void>;
 }
