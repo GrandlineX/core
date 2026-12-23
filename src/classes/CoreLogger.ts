@@ -44,6 +44,14 @@ export default abstract class CoreLogger {
 
   abstract verbose(channel: string, ...ags: unknown[]): void;
 
+  /**
+   * Write everything that is still waiting. The kernel calls it at the end of `stop()`.
+   * Only needed for loggers that collect messages, it must not reject.
+   */
+  async flush(): Promise<void> {
+    return Promise.resolve();
+  }
+
   static getLogLevelFromString(value: string): LogLevel {
     switch (value.toLowerCase()) {
       case 'verbose':

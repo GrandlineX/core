@@ -170,9 +170,7 @@ export default abstract class CoreKernel<
     }
 
     if (overrideGlobalConsoleLog) {
-      globalThis.console.log = (x: any) => this.log(x);
-      globalThis.console.warn = (x: any) => this.warn(x);
-      globalThis.console.error = (x: any) => this.error(x);
+      this.overrideConsole();
     }
 
     this.globalFolderKeys =
@@ -207,6 +205,26 @@ export default abstract class CoreKernel<
    */
   getLogger(): CoreLogger {
     return this.globalLogger;
+  }
+
+  /** Loggers write to the console themselves, these calls go to the original functions */
+  private overrideConsole() {
+    let isLogging = false;
+    (['log', 'warn', 'error'] as const).forEach((name) => {
+      const original = globalThis.console[name];
+      globalThis.console[name] = (...args: unknown[]) => {
+        if (isLogging) {
+          original(...args);
+          return;
+        }
+        isLogging = true;
+        try {
+          this[name](...args);
+        } finally {
+          isLogging = false;
+        }
+      };
+    });
   }
 
   /**
@@ -426,6 +444,7 @@ export default abstract class CoreKernel<
     await this.getModule().shutdown();
     await this.getCoreModule().shutdown();
     this.setState('exited');
+    await this.globalLogger.flush();
     return true;
   }
 

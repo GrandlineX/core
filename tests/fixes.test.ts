@@ -380,3 +380,35 @@ describe('InMemDB transaction', () => {
     expect(db.isInTransaction()).toBe(false);
   });
 });
+
+describe('logging', () => {
+  test('overrideGlobalConsoleLog passes on console calls once', () => {
+    const { log, warn, error } = console;
+    const lines: unknown[][] = [];
+    console.log = (...args: unknown[]) => lines.push(args);
+    try {
+      const kernel = new TestKernel('Test', 'test', import.meta.dirname);
+      const seen = vi.spyOn(kernel, 'warn');
+      (kernel as any).overrideConsole();
+      lines.length = 0;
+      console.warn('hello', 5);
+      expect(seen).toHaveBeenCalledWith('hello', 5);
+      expect(lines).toHaveLength(1);
+      expect(lines[0][0]).toContain('hello,5');
+    } finally {
+      Object.assign(console, { log, warn, error });
+    }
+  });
+
+  test('stop writes the last messages', async () => {
+    const kernel = new TestKernel('Test', 'test', import.meta.dirname);
+    kernel.setBaseModule(new Mod('base', kernel));
+    const flush = vi
+      .spyOn(kernel.getLogger(), 'flush')
+      .mockImplementation(async () => {
+        expect(kernel.getState()).toBe('exited');
+      });
+    await kernel.stop();
+    expect(flush).toHaveBeenCalledOnce();
+  });
+});

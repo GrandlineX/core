@@ -8,6 +8,7 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - `CoreQueueService` and `CoreQueueItem`: a queue in the database. It works through the items one after another, saves errors and goes on after a restart
 - `CoreTriggerService` accepts `{ overlap: 'allow' | 'skip' | 'queue' }` for events that arrive while the last one is still running, and `stopTimeout`
 - `CoreTaskRunner`, the same for services of your own, and `isActive()` for services
+- `flush()` in `CoreLogger`: the kernel calls it at the end of `stop()`, so that loggers can write what is still waiting
 - `afterTransaction` of an entity runs a function after the current transaction
 - `TestLib.testQueue`: tests for the queue with a database
 - `CoreLoopService.stopTimeout`: longest time that `stop()` waits for a running loop, 30 seconds by default
@@ -78,6 +79,7 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - Fields with upper case letters in their name, such as `startsAt`, are no longer missing in objects from PostgreSQL
 - `populate` and `populateMany` find the entity, before they always failed with objects from a SQL database
 - `InMemDB` uses `offset` without a `limit`
+- `overrideGlobalConsoleLog` works. Before, every `console.log` failed with `Maximum call stack size exceeded`, and only the first value was logged
 - `XUtil.getTimeStamp()`, and with it the log, showed one minute too many
 
 ## [3.0.0] - 2026-08-22
