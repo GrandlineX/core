@@ -13,11 +13,13 @@ import CoreDBCon from './CoreDBCon';
 import type CoreEntity from './CoreEntity';
 import type { EntityConfig, EUpDateProperties, IEntity } from './annotation';
 import {
+  buildOrder,
   buildSearch,
   type CoreTransactions,
   entityToRow,
   rowToEntity,
   type SQLDialect,
+  toWholeNumber,
 } from './sql';
 
 /**
@@ -184,16 +186,16 @@ export default abstract class CoreSQLCon<
   async getEntityList<E extends CoreEntity>(
     query: QueryInterface<E>,
   ): Promise<E[]> {
-    const { config, search, order, limit, offset } = query;
+    const { config, search, order } = query;
+    const limit = toWholeNumber('limit', query.limit);
+    const offset = toWholeNumber('offset', query.offset);
     if (limit === 0) {
       return [];
     }
     const param: unknown[] = [];
     const parts = [
       search ? buildSearch(this.dialect, config, search, param) : '',
-      order && order.length > 0
-        ? `ORDER BY ${order.map((el) => `${String(el.key)} ${el.order}`).join(', ')}`
-        : '',
+      buildOrder(config, order),
       this.dialect.range(limit, offset),
     ];
     return this.select(config, parts.filter(Boolean).join(' '), param);

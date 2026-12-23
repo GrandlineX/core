@@ -7,6 +7,7 @@ import {
 import type {
   ColumnProps,
   EntityConfig,
+  EOrderBy,
   EUpDateProperties,
   IEntity,
 } from '../annotation';
@@ -96,6 +97,43 @@ export function buildSearch<E extends IEntity>(
     return [buildCondition(String(key), { mode: 'equals', value: field }, add)];
   });
   return filter.length > 0 ? ` WHERE ${filter.join(' AND ')}` : '';
+}
+
+/**
+ * Build the `ORDER BY` of a list, or an empty text without an order. The values often
+ * come from a request, so only fields of the entity are accepted.
+ */
+export function buildOrder<E extends IEntity>(
+  config: EntityConfig<E>,
+  order: EOrderBy<E> = [],
+): string {
+  const list = order.map(({ key, order: direction }) => {
+    getMeta(config, key);
+    const upper = String(direction).toUpperCase();
+    if (upper !== 'ASC' && upper !== 'DESC') {
+      throw new Error(`Invalid order: ${direction}`);
+    }
+    return `${String(key)} ${upper}`;
+  });
+  return list.length > 0 ? `ORDER BY ${list.join(', ')}` : '';
+}
+
+/**
+ * Check a `limit` or `offset`, a text with a whole number is accepted as well
+ */
+export function toWholeNumber(
+  name: string,
+  value: unknown,
+): number | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  const number =
+    typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  if (!Number.isSafeInteger(number)) {
+    throw new Error(`Invalid ${name}: ${value}`);
+  }
+  return number as number;
 }
 
 /**

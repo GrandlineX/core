@@ -30,6 +30,7 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - The entity cache also works if the cache is set after the entities are registered, and the core module caches its keys
 - `InMemDB` sorts by all fields of `order` and compares dates in a search
 - A start that failed while creating the database no longer leaves an incomplete one behind that the next start takes for complete
+- Security: databases with `CoreSQLCon` check `order`, `limit` and `offset` of a list. Before, they went into the SQL as they were, so values from a request could inject SQL. Unknown fields and numbers that are not whole throw an error
 - `XUtil.getTimeStamp()`, and with it the log, showed one minute too many
 
 ## [3.0.0] - 2026-08-22

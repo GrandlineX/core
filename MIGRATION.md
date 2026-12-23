@@ -80,6 +80,13 @@ class AddIndex extends CoreDBUpdate<ShopDb> {
 }
 ```
 
+### Lists check their order
+
+`getObjList` throws an error if `order` names a field that the entity does not have,
+or if `limit` or `offset` is not a whole number. SQL expressions as a sort key no
+longer work. Use `queryScript` for them, and never pass values from a request into
+its SQL.
+
 ### Database connections of your own
 
 Classes based on `CoreDBCon` still work, but their `transaction()` only runs the
