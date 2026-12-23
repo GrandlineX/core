@@ -1,0 +1,156 @@
+# Migration
+
+Update one major version at a time. Major and minor of every GrandLineX package
+must match the version of `core`, so update all of them together.
+
+## From 2.0 to 3.0
+
+### Named imports only
+
+The package has no default export any more.
+
+```ts
+// Before
+import CoreKernel from '@grandlinex/core';
+
+// After
+import { CoreKernel } from '@grandlinex/core';
+```
+
+### `execScripts` is now `runScripts`
+
+`runScripts` takes the queries one by one instead of as a list. To read rows, use
+the new `queryScript`.
+
+```ts
+// Before
+await db.execScripts([{ exec: 'DELETE FROM main.note', param: [] }]);
+
+// After
+await db.runScripts({ exec: 'DELETE FROM main.note', param: [] });
+
+const { rows } = await db.queryScript<{ title: string }>({
+  exec: 'SELECT title FROM main.note',
+  param: [],
+});
+```
+
+If you wrote a database connection of your own, implement both methods.
+
+### Type parameters of the database classes
+
+`CoreDBCon` and `IDataBase` have an additional type parameter in third place, the
+type of `meta` in the result of `queryScript`. It only matters if you pass more
+than two type parameters.
+
+```ts
+// Before
+class MyCon extends CoreDBCon<Raw, Result, K, T, P, C, X> {}
+
+// After
+class MyCon extends CoreDBCon<Raw, Result, null, K, T, P, C, X> {}
+```
+
+### Tests use vitest
+
+The test helpers moved to `@grandlinex/core/dev`, need `vitest` 4.1.10 or newer
+and no longer work with jest. `JestLib` is now `TestLib`, and its functions start
+with `test` instead of `jest`.
+
+```ts
+// Before
+import {
+  JestLib,
+  setupDevKernel,
+  TestContext,
+  TestKernel,
+} from '@grandlinex/core';
+
+JestLib.jestStart();
+
+// After
+import {
+  setupDevKernel,
+  TestContext,
+  TestKernel,
+  TestLib,
+} from '@grandlinex/core/dev';
+
+TestLib.testStart();
+```
+
+### Changed return value of `XUtil`
+
+`XUtil.createFolderIfNotExist` returns `false` if the folder already existed.
+Before, it always returned `true`. `XUtil.createFolderBulk` returns `false` as soon
+as one of the folders existed. Do not use these values to detect errors.
+
+## From 1.3 to 2.0
+
+### New default data folder
+
+Without `pathOverride`, the data folder is now `data/config/<appName>` in the
+working directory. Before, it was `<appName>` in the home directory, on macOS in
+`~/Library`. The app starts with empty folders if you change nothing.
+
+Move the old folder, or keep the old place:
+
+```ts
+import { homedir } from 'node:os';
+
+super({ appName: 'Worker', appCode: 'worker', pathOverride: homedir() });
+```
+
+On macOS use `path.join(homedir(), 'Library')`.
+
+### Missing modules and entities throw an error
+
+`getChildModule(name)` throws an error if the module does not exist, and
+`getEntityWrapper(name)` does the same for an entity. Before, they returned `null`
+and `undefined`. Remove checks for these values, or catch the error.
+
+### Trigger services
+
+A `CoreTriggerService` implements `onTrigger(payload)` instead of `start()`. The
+constructor has no fourth argument `skipAutoStart` any more.
+
+```ts
+// Before
+class ReportService extends CoreTriggerService {
+  async start() {
+    return true;
+  }
+}
+
+// After
+class ReportService extends CoreTriggerService {
+  async onTrigger(payload?: unknown) {
+    return true;
+  }
+}
+```
+
+### Creating entities
+
+`createObject` takes an entity instead of a plain object with its properties.
+
+```ts
+// Before
+await notes.createObject({ e_id: id, title: 'Milk' });
+
+// After
+await notes.createObject(new Note({ title: 'Milk' }));
+```
+
+### Database connections of your own
+
+Classes that extend `CoreDBCon` must implement `countEntity(config, search)`.
+
+### Smaller changes
+
+- `EntityValidator.validateObj` and `validateObjKey` have no `entity` argument any
+  more. `validateObjKey` returns `true` or `false` instead of an object.
+- `TestKernel(appName, appCode, envFilePath, logger)` has no `testPath` any more.
+- `TestContext.getEntity` takes `cleanUp: true` instead of `cleanUpPath`, and
+  `modLength` instead of `modLenth`.
+- `XUtil.setupEnvironment` was removed.

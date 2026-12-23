@@ -1,6 +1,51 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [3.0.0] - 2026-08-22
+Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
+### Added
+- `AdvancedLogger`: writes the log to files, as text or JSON, and starts a new file when one gets too large
+- `queryScript` on database connections: runs a query and returns its rows
+- `EnvStore.gf`: path of a global folder
+- `ProgressBar` and `Log`, usable without a kernel
+- `XUtil.promiseWithTimeout` and `Type.isObject`
+- `XUtil.downloadFile` follows redirects and accepts a file extension
+- `XUtil.numPrint` accepts a length
+### Changed
+- Breaking: no default export any more, use `import { CoreKernel }`
+- Breaking: `execScripts(list)` is now `runScripts(...list)`
+- Breaking: `CoreDBCon` and `IDataBase` have an additional type parameter for the metadata of a query
+- Breaking: the test helpers moved to `@grandlinex/core/dev` and use vitest instead of jest, `JestLib` is now `TestLib`
+- Breaking: `XUtil.createFolderIfNotExist` returns `false` if the folder already existed
+### Fixed
+- `XUtil.downloadFile` resolves only after the file is completely written
+### Removed
+- Bun is no longer listed as a supported engine
+
+## [2.0.0] - 2026-06-02
+Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
+### Added
+- `count`, `exists`, `upsert` and `findOrCreate` for entities
+- `populate` and `populateMany`: load the entity behind a foreign key
+- Search modes `startsWith`, `endsWith`, `in`, `notIn`, `between`, `isNull` and `isNotNull`
+- Events can carry a payload: `triggerEvent(event, payload)`
+- Options `globalFolder` and `overrideGlobalConsoleLog`
+- `EnvStore` works without a logger
+### Changed
+- Breaking: the default data folder is `data/config/<appName>` in the working directory instead of the home directory
+- Breaking: `getChildModule` and `getEntityWrapper` throw an error if nothing is found
+- Breaking: `CoreTriggerService` calls `onTrigger(payload)` instead of `start()`
+- Breaking: `createObject` takes an entity instead of its properties
+- Breaking: database connections must implement `countEntity`
+- Breaking: changed arguments of `EntityValidator`, `TestKernel` and `TestContext`
+- The error for an invalid entity names the invalid fields
+### Removed
+- Breaking: `XUtil.setupEnvironment`
+
+## [1.3.1] - 2026-01-06
+### Fixed
+- `XUtil.calcDirSize` and `BackgroundService`: small cleanups after 1.3.0
+
 ## [1.3.0] – 2026‑01‑06 
 ### Added
 - **`XUtil.calcDirSize`** – Recursively calculates the size of a directory, optionally excluding file names.
@@ -21,6 +66,11 @@ All notable changes to this project will be documented in this file.
 ### Removed
 - No removal in this release; the feature set is entirely additive or refactored.
  
+## [1.2.0] - 2025-08-22
+### Added
+- Option `folderCreateSkip`: start without creating the data folders
+- `CoreKernelExtension.stop`: extensions are stopped together with the kernel
+
 ## [1.1.0] - 2025-08-20
 ### Added
 - Executable class
