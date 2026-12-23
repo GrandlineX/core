@@ -28,3 +28,4 @@ CHANGELOG.md
 tsconfig.json
 tsdown.config.ts
 vitest.config.ts
+MIGRATION.md
