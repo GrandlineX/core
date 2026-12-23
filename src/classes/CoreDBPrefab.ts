@@ -58,8 +58,11 @@ export default abstract class CoreDBPrefab<
     this.db.setEntityCache(status);
   }
 
-  registerEntity<E extends CoreEntity>(ent: E): CoreEntityWrapper<E> {
-    return this.db.registerEntity<E>(ent);
+  registerEntity<E extends CoreEntity>(
+    ent: E,
+    noCache = false,
+  ): CoreEntityWrapper<E> {
+    return this.db.registerEntity<E>(ent, noCache);
   }
 
   getEntityWrapper<E extends CoreEntity>(

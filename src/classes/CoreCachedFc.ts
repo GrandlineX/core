@@ -25,13 +25,16 @@ export default class CoreCachedFc<T> {
 
   async get() {
     const release = await this.lock.request();
-    if (!this.data) {
-      this.data = await this.fc();
-      setTimeout(() => {
-        this.data = null;
-      }, this.timeOut);
+    try {
+      if (!this.data) {
+        this.data = await this.fc();
+        setTimeout(() => {
+          this.data = null;
+        }, this.timeOut);
+      }
+      return this.data;
+    } finally {
+      release();
     }
-    release();
-    return this.data;
   }
 }

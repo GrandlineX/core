@@ -13,15 +13,41 @@ import {
 import CoreEntity from '../../classes/CoreEntity';
 import type { EntityConfig, EUpDateProperties, IEntity } from '../../classes';
 
+/** Dates are compared by their time, not as objects. */
+const comparable = (value: unknown): any =>
+  value instanceof Date ? value.getTime() : value;
+
+/** NULL comes last if ascending, as in PostgreSQL. */
+function compare(a: unknown, b: unknown): number {
+  const x = comparable(a);
+  const y = comparable(b);
+  const noX = x === null || x === undefined;
+  const noY = y === null || y === undefined;
+  if (noX || noY) {
+    return Number(noX) - Number(noY);
+  }
+  if (x === y) {
+    return 0;
+  }
+  return x < y ? -1 : 1;
+}
+
+/** False for NULL and for values of different types. */
+const sameType = (a: unknown, b: unknown) =>
+  a !== null &&
+  b !== null &&
+  a !== undefined &&
+  typeof comparable(a) === typeof comparable(b);
+
 function aFilter<E extends CoreEntity>(
   e: E[keyof E],
   s: QInterfaceSearchAdvanced<QInterfaceSearch<E>, keyof E>,
 ) {
   switch (s.mode) {
     case 'equals':
-      return e === s.value;
+      return comparable(e) === comparable(s.value);
     case 'not':
-      return e !== s.value;
+      return comparable(e) !== comparable(s.value);
     case 'like':
       return (
         typeof e === 'string' &&
@@ -41,17 +67,19 @@ function aFilter<E extends CoreEntity>(
         e.endsWith(s.value)
       );
     case 'smallerThan':
-      return (
-        typeof e === 'number' && typeof s.value === 'number' && e < s.value
-      );
+      return sameType(e, s.value) && compare(e, s.value) < 0;
     case 'greaterThan':
-      return (
-        typeof e === 'number' && typeof s.value === 'number' && e > s.value
-      );
+      return sameType(e, s.value) && compare(e, s.value) > 0;
     case 'in':
-      return Array.isArray(s.value) && (s.value as unknown[]).includes(e);
+      return (
+        Array.isArray(s.value) &&
+        s.value.some((el) => comparable(el) === comparable(e))
+      );
     case 'notIn':
-      return Array.isArray(s.value) && !(s.value as unknown[]).includes(e);
+      return (
+        Array.isArray(s.value) &&
+        !s.value.some((el) => comparable(el) === comparable(e))
+      );
     case 'between': {
       if (!Array.isArray(s.value) || s.value.length < 2) {
         return false;
@@ -82,7 +110,7 @@ function eFilter<E extends CoreEntity>(row: E, search: QInterfaceSearch<E>) {
     } else if (isQInterfaceSearchAdvancedArr(s)) {
       cur = s.every((e) => aFilter(r, e));
     } else {
-      cur = row[key] === s;
+      cur = comparable(r) === comparable(s);
     }
   }
   return cur;
@@ -253,11 +281,18 @@ export default class InMemDB extends CoreDBCon<Map<string, CoreEntity[]>> {
     if (search) {
       out = (table as E[]).filter((row) => eFilter(row, search));
     } else {
-      out = table as E[];
+      out = [...table] as E[];
     }
-    const odw = order ? order[0] : null;
-    if (odw && odw.key === 'e_id' && odw.order === 'DESC') {
-      out = out.reverse();
+    if (order) {
+      out.sort((a, b) => {
+        for (const { key, order: direction } of order) {
+          const result = compare(a[key], b[key]);
+          if (result !== 0) {
+            return direction === 'DESC' ? -result : result;
+          }
+        }
+        return 0;
+      });
     }
     if (!!limit && limit > 0) {
       const off = offset ?? 0;

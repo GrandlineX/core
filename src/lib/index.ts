@@ -206,7 +206,7 @@ export interface ICoreKernel<
   on<A = any>(
     event: KernelEvent,
     callback: (ik: ICoreKernel<X>, payload?: A) => Promise<unknown>,
-  ): void;
+  ): () => void;
 
   getDb(): ICoreDb;
 

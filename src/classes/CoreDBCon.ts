@@ -69,6 +69,10 @@ export default abstract class CoreDBCon<
     this.debug = this.debug.bind(this);
   }
 
+  /**
+   * Turns the entity cache on or off for all entities that are registered after
+   * this call. Entities that are already registered keep their setting.
+   */
   setEntityCache(status: boolean) {
     this.cacheEnabled = status;
   }
@@ -88,7 +92,8 @@ export default abstract class CoreDBCon<
       () => {
         return ent;
       },
-      noCache,
+      noCache || !this.cacheEnabled,
+      () => this.getModuleCache(),
     );
     this.wrapperMap.set(cName.className, wrapper);
     return wrapper;
@@ -142,13 +147,23 @@ export default abstract class CoreDBCon<
   }
 
   async update(): Promise<boolean> {
-    if (this.updater && (await this.canUpdate())) {
-      const update = this.updater.find(await this.getCurrenDBVersion());
-      if (update) {
-        return update.update();
-      }
+    if (!(await this.canUpdate())) {
+      return true;
     }
-    return true;
+    const version = await this.getCurrenDBVersion();
+    const update = this.updater?.find(version);
+    if (!update) {
+      throw this.lError(
+        `No update found for database version ${version}, needed is version ${this.dbVersion}`,
+      );
+    }
+    const result = await update.update();
+    if (result && (await this.canUpdate())) {
+      throw this.lError(
+        `The updates end at database version ${await this.getCurrenDBVersion()}, needed is version ${this.dbVersion}`,
+      );
+    }
+    return result;
   }
 
   isConnected(): boolean {
@@ -369,10 +384,12 @@ export default abstract class CoreDBCon<
   }
 
   getCache(): C | null {
-    if (!this.cacheEnabled) {
-      return null;
-    }
-    return this.getModule().getCache();
+    return this.cacheEnabled ? this.getModuleCache() : null;
+  }
+
+  private getModuleCache(): C | null {
+    const module = this.getModule();
+    return module.hasCache() ? module.getCache() : null;
   }
 
   /**

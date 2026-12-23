@@ -381,10 +381,13 @@ export default function jestCore() {
         );
         expect(result).toBeNull();
       });
-      test('clientFromPW throws because sha512 hex is 128 chars not 32', () => {
-        expect(() =>
-          CoreCryptoClient.clientFromPW(kernel as any, 'any-password'),
-        ).toThrow('INVALID KEY LENGTH');
+      test('clientFromPW returns a client', () => {
+        const client = CoreCryptoClient.clientFromPW(
+          kernel as any,
+          'any-password',
+        );
+        const { enc, iv, auth } = client.encrypt('text');
+        expect(client.decrypt(enc, iv, auth)).toBe('text');
       });
     });
   });

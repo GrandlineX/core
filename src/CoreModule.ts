@@ -35,8 +35,8 @@ export default class CoreModule
   async initModule(): Promise<void> {
     this.setCache(new InMemCache(this, 480000));
 
+    this.cdb.setEntityCache(true);
     const db = new CoreDb(this.cdb);
-    db.setEntityCache(true);
 
     this.setDb(db);
   }

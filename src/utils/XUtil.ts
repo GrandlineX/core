@@ -104,9 +104,7 @@ export class XUtil {
       date.getMonth() + 1,
     )}-${this.numPrint(date.getDate())} ${this.numPrint(
       date.getHours(),
-    )}:${this.numPrint(date.getMinutes() + 1)}:${this.numPrint(
-      date.getSeconds(),
-    )}`;
+    )}:${this.numPrint(date.getMinutes())}:${this.numPrint(date.getSeconds())}`;
   }
 
   /**

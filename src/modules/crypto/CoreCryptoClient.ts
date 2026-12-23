@@ -37,10 +37,7 @@ export default class CoreCryptoClient implements ICoreCClient {
   }
 
   static clientFromPW(kernel: ICoreKernel<any>, pw: string): CoreCryptoClient {
-    return new CoreCryptoClient(
-      kernel,
-      crypto.createHash('sha512').update(pw).digest('hex'),
-    );
+    return new CoreCryptoClient(kernel, this.fromPW(pw));
   }
 
   generateSecureToken(length: number): Promise<string> {

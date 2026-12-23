@@ -114,7 +114,7 @@ export default abstract class CoreKernel<
 
   protected eventMap: Map<
     string,
-    (kernel: CoreKernel<X>, payload?: any) => Promise<unknown>
+    ((kernel: CoreKernel<X>, payload?: any) => Promise<unknown>)[]
   >;
 
   protected extension: CMap<string, CoreKernelExtension>;
@@ -151,10 +151,7 @@ export default abstract class CoreKernel<
     this.appVersion = 'noVersion';
     this.triggerEvent = this.triggerEvent.bind(this);
     this.extension = new CMap<string, CoreKernelExtension>();
-    this.eventMap = new Map<
-      string,
-      (kernel: CoreKernel<X>) => Promise<unknown>
-    >();
+    this.eventMap = new Map();
 
     this.envStore = new EnvStore({
       ...options,
@@ -242,35 +239,59 @@ export default abstract class CoreKernel<
   }
 
   /**
-   * Run trigger function
-   * Cycle functions
+   * Runs all functions of an event one after another, in the order they were
+   * added. If one fails, the others still run, then the first error is thrown.
    * @see KernelEvent
    * @param event
+   * @param payload passed to every function
+   * @returns the result of the last function
    */
   async triggerEvent<A = any>(
     event: KernelEvent,
     payload?: A,
   ): Promise<unknown> {
-    const fc = this.eventMap.get(event);
-    if (!fc) {
+    const list = this.eventMap.get(event);
+    if (!list?.length) {
       this.debug(`Trigger not implemented. [${event}]`);
       return undefined;
     }
-    return fc(this, payload);
+    let result: unknown;
+    const errors: unknown[] = [];
+    for (const fc of [...list]) {
+      try {
+        result = await fc(this, payload);
+      } catch (e) {
+        errors.push(e);
+        if (list.length > 1) {
+          this.error(`Error in event [${event}]`, e);
+        }
+      }
+    }
+    if (errors.length > 0) {
+      throw errors[0];
+    }
+    return result;
   }
 
   /**
-   * Set function run on trigger
-   * Cycle functions
-   * @see KernelTrigger
+   * Adds a function to an event. Functions added before are kept.
+   * @see KernelEvent
    * @param event
    * @param callback
+   * @returns a function that removes the callback again
    */
   on<A = any>(
     event: KernelEvent,
     callback: (ik: CoreKernel<X>, payload?: A) => Promise<unknown>,
-  ): void {
-    this.eventMap.set(event, callback);
+  ): () => void {
+    const entry = (ik: CoreKernel<X>, payload?: A) => callback(ik, payload);
+    this.eventMap.set(event, [...(this.eventMap.get(event) ?? []), entry]);
+    return () => {
+      this.eventMap.set(
+        event,
+        (this.eventMap.get(event) ?? []).filter((el) => el !== entry),
+      );
+    };
   }
 
   /**

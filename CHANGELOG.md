@@ -2,8 +2,27 @@
 All notable changes to this project will be documented in this file.
 
 ## [4.0.0-alpha.1] - Unreleased
+Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
+### Added
+- `on()` returns a function that removes the callback again
+- `CoreLoopService.stopTimeout`: longest time that `stop()` waits for a running loop, 30 seconds by default
+- `registerEntity` of a `CoreDBPrefab` accepts `noCache`, like the one of the connection
 ### Changed
 - Start of version 4, all GrandLineX packages use the same major and minor version
+- Breaking: an event can have several functions, a second `on()` no longer replaces the first one
+- Breaking: `updateObject` and `updateObjectBulk` reject invalid values
+- Breaking: the start fails if an update step of the database is missing
+- Breaking: the start fails if modules depend on each other in a circle, before it waited forever
+- `stopService` waits until the service has stopped
+### Fixed
+- An error in `loop()` of a `CoreLoopService` no longer ends the process, it is logged and the next run is planned
+- `CoreLoopService.stop()` no longer waits forever if `loop()` did not call `next()`
+- `startService` starts a `CoreLoopService` again after it was stopped
+- `CoreCachedFc` no longer blocks forever after an error
+- `CoreCryptoClient.clientFromPW()` returns a client instead of always throwing an error
+- The entity cache also works if the cache is set after the entities are registered, and the core module caches its keys
+- `InMemDB` sorts by all fields of `order` and compares dates in a search
+- `XUtil.getTimeStamp()`, and with it the log, showed one minute too many
 
 ## [3.0.0] - 2026-08-22
 Contains breaking changes, see [MIGRATION.md](MIGRATION.md).

@@ -32,7 +32,8 @@ import { XUtil } from '../utils';
  *
  * @method async startUp()
  *   Internal routine that transitions the service into a 'RUNNING' state and then
- *   executes the {@link loop} method. If a stop has been requested, it moves the service
+ *   executes the {@link loop} method. An error is logged, and the next run starts
+ *   after the configured timeout. If a stop has been requested, it moves the service
  *   to a 'SLEEPING' state instead.
  *
  * @method async next()
@@ -40,9 +41,8 @@ import { XUtil } from '../utils';
  *   loop iteration begins after the configured timeout.
  *
  * @method async stop()
- *   Attempts to halt the service. It sets the {@link forceStop} flag and, depending on the
- *   current state, clears scheduled timers or waits briefly before retrying until the
- *   service is fully stopped.
+ *   Halts the service. It sets the {@link forceStop} flag, waits for a running loop for
+ *   at most {@link stopTimeout} milliseconds and clears the scheduled run.
  *
  * @method setRunning()
  *   Sets the internal state to 'RUNNING' unless a stop has been forced.
@@ -65,6 +65,9 @@ export default abstract class CoreLoopService<
 
   timeOut: number;
 
+  /** Longest time in milliseconds that {@link stop} waits for a running loop. */
+  stopTimeout: number;
+
   constructor(
     name: string,
     timeout: number,
@@ -74,27 +77,36 @@ export default abstract class CoreLoopService<
     super(name, module, skipAutoStart);
     this.interval = null;
     this.timeOut = timeout;
+    this.stopTimeout = 30_000;
     this.startUp = this.startUp.bind(this);
   }
 
   async start(): Promise<any> {
     if (this.state === 'INIT') {
       this.setRunning();
-      this.interval = setTimeout(this.startUp, 0);
+      this.schedule(0);
     } else if (!this.forceStop) {
       this.verbose(this.state);
-      this.interval = setTimeout(this.startUp, this.timeOut);
+      this.schedule(this.timeOut);
     }
   }
 
   async startUp(): Promise<any> {
-    if (!this.forceStop) {
-      this.setRunning();
-      this.verbose(this.state);
-      await this.loop();
-    } else {
+    this.interval = null;
+    if (this.forceStop) {
       this.setSleeping();
+      return;
     }
+    this.setRunning();
+    this.verbose(this.state);
+    try {
+      await this.loop();
+    } catch (e) {
+      this.error(e);
+      await this.next();
+    }
+    // Without next() the service ends here
+    this.setSleeping();
   }
 
   async next(): Promise<any> {
@@ -105,15 +117,27 @@ export default abstract class CoreLoopService<
   async stop(): Promise<any> {
     this.debug('try to stop service');
     this.forceStop = true;
-    this.debug('ForceStop');
-    if (this.state === 'INIT') {
-      this.debug('Service Exit 0');
-    } else if (this.interval && this.state === 'SLEEPING') {
-      clearInterval(this.interval);
-      this.debug('Service Exit');
+    const end = Date.now() + this.stopTimeout;
+    while (this.state === 'RUNNING' && Date.now() < end) {
+      await XUtil.sleep(Math.min(100, this.stopTimeout));
+    }
+    this.clear();
+    if (this.state === 'RUNNING') {
+      this.warn(`Still running after ${this.stopTimeout} ms, stop waiting`);
     } else {
-      await XUtil.sleep(1000);
-      await this.stop();
+      this.debug('Service Exit');
+    }
+  }
+
+  private schedule(time: number) {
+    this.clear();
+    this.interval = setTimeout(this.startUp, time);
+  }
+
+  private clear() {
+    if (this.interval) {
+      clearTimeout(this.interval);
+      this.interval = null;
     }
   }
 

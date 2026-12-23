@@ -3,6 +3,45 @@
 Update one major version at a time. Major and minor of every GrandLineX package
 must match the version of `core`, so update all of them together.
 
+## From 3.0 to 4.0
+
+### Events keep all functions
+
+`on()` adds a function, before it replaced the one that was already there. All
+functions of an event run one after another. `triggerEvent` returns the result of
+the last one. If one fails, the others still run, then the error is thrown.
+
+If you replaced a function on purpose, remove the old one first:
+
+```ts
+const off = kernel.on('report', async () => sendMail());
+
+off();
+kernel.on('report', async () => sendMessage());
+```
+
+### Updates check the values
+
+`updateObject` and `updateObjectBulk` now throw an error if a value does not match
+its column, as `createObject` already did. Before, the invalid value was written.
+
+```ts
+// Error: validation failed for Note update, Invalid Fields: rank
+await notes.updateObject(id, { rank: 'high' as any });
+```
+
+### Missing database updates stop the start
+
+The start fails if the version of the database is older than the version in your
+code and no update leads there. Before, the database kept its old version and
+nothing pointed to it. If the start fails after the update, add the missing
+`CoreDBUpdate` to `setUpdateChain`.
+
+### Modules must not depend on each other
+
+If module `a` needs `b` and `b` needs `a`, the start fails and names the modules.
+Before, it waited forever. Remove one of the two dependencies.
+
 ## From 2.0 to 3.0
 
 ### Named imports only

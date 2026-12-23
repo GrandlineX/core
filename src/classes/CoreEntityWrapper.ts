@@ -27,7 +27,9 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
 
   propMap: ColumnPropMap<E>;
 
-  cache: ICoreCache | null;
+  private readonly getCache: () => ICoreCache | null;
+
+  private ownCache?: ICoreCache | null;
 
   protected e_con: ICoreEntityHandler;
 
@@ -38,12 +40,25 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     name: string,
     getIns: () => E,
     noCache = false,
+    getCache: () => ICoreCache | null = () => con.getCache(),
   ) {
     this.e_con = con;
     this.className = name;
     this.getIns = getIns;
     this.propMap = this.genPropMap();
-    this.cache = !noCache ? con.getCache() : null;
+    this.getCache = noCache ? () => null : getCache;
+  }
+
+  /**
+   * The entity cache, or null if this entity is not cached. It is read on every
+   * access, so the module may get its cache after the database.
+   */
+  get cache(): ICoreCache | null {
+    return this.ownCache === undefined ? this.getCache() : this.ownCache;
+  }
+
+  set cache(cache: ICoreCache | null) {
+    this.ownCache = cache;
   }
 
   async createObject(args: E): Promise<E> {
@@ -70,9 +85,7 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     e_id: string,
     args: EUpDateProperties<E>,
   ): Promise<boolean> {
-    if (!EntityValidator.validateObj(this.propMap, args, true)) {
-      throw this.e_con.lError(`validation failed for ${this.className} update`);
-    }
+    this.validateUpdate(args);
     await this.cache?.deleteE(this.className, e_id);
 
     return this.e_con.updateEntity<E>(
@@ -89,9 +102,7 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     e_id: string[],
     args: EUpDateProperties<E>,
   ): Promise<boolean> {
-    if (!EntityValidator.validateObj(this.propMap, args, true)) {
-      throw this.e_con.lError(`validation failed for ${this.className} update`);
-    }
+    this.validateUpdate(args);
     for (const id of e_id) {
       await this.cache?.deleteE(this.className, id);
     }
@@ -227,6 +238,19 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
 
   getPropMap(): ColumnPropMap<E> {
     return this.propMap;
+  }
+
+  private validateUpdate(args: EUpDateProperties<E>) {
+    const { valid, invalidKey } = EntityValidator.validateObj(
+      this.propMap,
+      args,
+      true,
+    );
+    if (!valid) {
+      throw this.e_con.lError(
+        `validation failed for ${this.className} update\nInvalid Fields:${invalidKey.join(',')}`,
+      );
+    }
   }
 
   private genPropMap(): ColumnPropMap<E> {

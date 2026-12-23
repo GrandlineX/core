@@ -408,7 +408,7 @@ export default abstract class CoreKernelModule<
     if (!s?.isRunning()) {
       return null;
     }
-    s.stop();
+    await s.stop();
     s.state = 'SLEEPING';
 
     return s;
@@ -424,6 +424,8 @@ export default abstract class CoreKernelModule<
     if (!s || s.isRunning()) {
       return null;
     }
+    s.forceStop = false;
+    s.state = 'INIT';
     s.start();
     s.state = 'RUNNING';
     return s;
