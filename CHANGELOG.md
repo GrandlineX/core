@@ -1,6 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [4.0.0-alpha.1] - Unreleased
+### Changed
+- Start of version 4, all GrandLineX packages use the same major and minor version
+
 ## [3.0.0] - 2026-08-22
 Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 ### Added
