@@ -391,28 +391,28 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import process from 'process';
 &nbsp;
-function <span class="fstat-no" title="function not covered" >clamp(n</span>: number, min: number, max: number): number {
+function <span class="fstat-no" title="function not covered" >clamp(</span>n: number, min: number, max: number): number {
 <span class="cstat-no" title="statement not covered" >  return Math.min(max, Math.max(min, n));</span>
 }
 &nbsp;
-function <span class="fstat-no" title="function not covered" >pad2(n</span>: number): string {
+function <span class="fstat-no" title="function not covered" >pad2(</span>n: number): string {
 <span class="cstat-no" title="statement not covered" >  return n &lt; 10 ? `0${n}` : `${n}`;</span>
 }
 &nbsp;
-function <span class="fstat-no" title="function not covered" >formatDuration(m</span>s: number): string {
+function <span class="fstat-no" title="function not covered" >formatDuration(</span>ms: number): string {
   const totalSec = <span class="cstat-no" title="statement not covered" >Math.max(0, Math.floor(ms / 1000));</span>
   const minutes = <span class="cstat-no" title="statement not covered" >Math.floor(totalSec / 60);</span>
   const seconds = <span class="cstat-no" title="statement not covered" >totalSec % 60;</span>
 <span class="cstat-no" title="statement not covered" >  return `${pad2(minutes)}:${pad2(seconds)}`;</span>
 }
 &nbsp;
-function <span class="fstat-no" title="function not covered" >stripAnsi(i</span>nput: string): string {
+function <span class="fstat-no" title="function not covered" >stripAnsi(</span>input: string): string {
   // Remove ANSI escape sequences so padEnd uses visible text length.
   // eslint-disable-next-line no-control-regex
 <span class="cstat-no" title="statement not covered" >  return input.replace(/\x1b\[[0-9;]*m/g, '');</span>
 }
 &nbsp;
-function <span class="fstat-no" title="function not covered" >color(e</span>nabled: boolean, code: string, text: string): string {
+function <span class="fstat-no" title="function not covered" >color(</span>enabled: boolean, code: string, text: string): string {
 <span class="cstat-no" title="statement not covered" >  if (!enabled) {</span>
 <span class="cstat-no" title="statement not covered" >    return text;</span>
   }
@@ -460,7 +460,7 @@ export default class ProgressBar {
 &nbsp;
   private readonly colorEnabled = <span class="cstat-no" title="statement not covered" >Boolean(process.stdout.isTTY);</span>
 &nbsp;
-<span class="fstat-no" title="function not covered" >  constructor(e</span>nd: number = <span class="branch-0 cbranch-no" title="branch not covered" >1) {</span>
+<span class="fstat-no" title="function not covered" >  co</span>nstructor(end: number = <span class="branch-0 cbranch-no" title="branch not covered" >1)</span> {
 <span class="cstat-no" title="statement not covered" >    this.startMs = Date.now();</span>
 <span class="cstat-no" title="statement not covered" >    this.cur = 0;</span>
 <span class="cstat-no" title="statement not covered" >    this.end = end;</span>
@@ -474,16 +474,16 @@ export default class ProgressBar {
 <span class="cstat-no" title="statement not covered" >    this.info = null;</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  setEnd(e</span>nd: number): void {
+<span class="fstat-no" title="function not covered" >  se</span>tEnd(end: number): void {
 <span class="cstat-no" title="statement not covered" >    this.end = end;</span>
 <span class="cstat-no" title="statement not covered" >    this.update();</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  setInfo(i</span>nfo: string | null): void {
+<span class="fstat-no" title="function not covered" >  se</span>tInfo(info: string | null): void {
 <span class="cstat-no" title="statement not covered" >    this.info = info;</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  setState(c</span>ur: number, info?: string | null): void {
+<span class="fstat-no" title="function not covered" >  se</span>tState(cur: number, info?: string | null): void {
 <span class="cstat-no" title="statement not covered" >    this.cur = cur;</span>
 <span class="cstat-no" title="statement not covered" >    if (info !== undefined) {</span>
 <span class="cstat-no" title="statement not covered" >      this.info = info;</span>
@@ -497,7 +497,7 @@ export default class ProgressBar {
 <span class="cstat-no" title="statement not covered" >    process.stdout.write(`${line}\r\n`);</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  private r</span>enderLine(isDone: boolean): string {
+  private <span class="fstat-no" title="function not covered" >re</span>nderLine(isDone: boolean): string {
     const safeEnd = <span class="cstat-no" title="statement not covered" >this.end &lt;= 0 ? 1 : this.end;</span>
     const curClamped = <span class="cstat-no" title="statement not covered" >clamp(this.cur, 0, safeEnd);</span>
     const ratio = <span class="cstat-no" title="statement not covered" >clamp(curClamped / safeEnd, 0, 1);</span>
@@ -547,7 +547,7 @@ export default class ProgressBar {
 <span class="cstat-no" title="statement not covered" >    return line;</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  private u</span>pdate(): void {
+  private <span class="fstat-no" title="function not covered" >update(): void {</span>
     const line = <span class="cstat-no" title="statement not covered" >this.renderLine(false);</span>
 <span class="cstat-no" title="statement not covered" >    process.stdout.write(`${line}\r`);</span>
   }
@@ -559,7 +559,7 @@ export default class ProgressBar {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-08-22T13:45:37.832Z
+                at 2026-12-23T18:22:24.092Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

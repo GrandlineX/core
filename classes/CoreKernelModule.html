@@ -1,6 +1,6 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>CoreKernelModule | @grandlinex/core</title><meta name="description" content="Documentation for @grandlinex/core"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">@grandlinex/core</a>
-<div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>CoreKernelModule | @grandlinex/core - v4.0.0-alpha.1</title><meta name="description" content="Documentation for @grandlinex/core"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">@grandlinex/core - v4.0.0-alpha.1</a>
+<div id="tsd-toolbar-links"><a href="https://www.grandlinex.com/docs/packages/core/">Documentation</a><a href="https://github.com/GrandlineX/core">GitHub</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
 <div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
@@ -12,7 +12,7 @@
 <h1>Class CoreKernelModule&lt;K, T, P, C, E&gt;<code class="tsd-tag">Abstract</code></h1></div>
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Core kernel module</p>
-<pre><code class="typescript"><span class="hl-0">// Default use</span><br/><br/><span class="hl-5">class</span><span class="hl-1"> </span><span class="hl-6">ExampleModulen</span><span class="hl-1"> </span><span class="hl-5">extends</span><span class="hl-1"> </span><span class="hl-6">CoreKernelModule</span><span class="hl-1">&lt;</span><span class="hl-6">any</span><span class="hl-1">, </span><span class="hl-6">any</span><span class="hl-1">, </span><span class="hl-6">any</span><span class="hl-1">, </span><span class="hl-6">any</span><span class="hl-1">, </span><span class="hl-6">any</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">  </span><span class="hl-5">constructor</span><span class="hl-1">(</span><span class="hl-7">module</span><span class="hl-1">: </span><span class="hl-6">ICoreKernel</span><span class="hl-1">&lt;</span><span class="hl-6">any</span><span class="hl-1">&gt;) {</span><br/><span class="hl-1">    </span><span class="hl-5">super</span><span class="hl-1">(</span><span class="hl-3">&#39;example&#39;</span><span class="hl-1">, </span><span class="hl-6">module</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-2">beforeServiceStart</span><span class="hl-1">(): </span><span class="hl-6">Promise</span><span class="hl-1">&lt;</span><span class="hl-6">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-9">return</span><span class="hl-1"> </span><span class="hl-6">Promise</span><span class="hl-1">.</span><span class="hl-2">resolve</span><span class="hl-1">(</span><span class="hl-5">undefined</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-2">final</span><span class="hl-1">(): </span><span class="hl-6">Promise</span><span class="hl-1">&lt;</span><span class="hl-6">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-9">return</span><span class="hl-1"> </span><span class="hl-6">Promise</span><span class="hl-1">.</span><span class="hl-2">resolve</span><span class="hl-1">(</span><span class="hl-5">undefined</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-2">initModule</span><span class="hl-1">(): </span><span class="hl-6">Promise</span><span class="hl-1">&lt;</span><span class="hl-6">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-9">return</span><span class="hl-1"> </span><span class="hl-6">Promise</span><span class="hl-1">.</span><span class="hl-2">resolve</span><span class="hl-1">(</span><span class="hl-5">undefined</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-2">startup</span><span class="hl-1">(): </span><span class="hl-6">Promise</span><span class="hl-1">&lt;</span><span class="hl-6">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-9">return</span><span class="hl-1"> </span><span class="hl-6">Promise</span><span class="hl-1">.</span><span class="hl-2">resolve</span><span class="hl-1">(</span><span class="hl-5">undefined</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">}</span><br/><br/><span class="hl-5">class</span><span class="hl-1"> </span><span class="hl-6">Kernel</span><span class="hl-1"> </span><span class="hl-5">extends</span><span class="hl-1"> </span><span class="hl-6">CoreKernel</span><span class="hl-1">&lt;</span><span class="hl-6">any</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">  </span><span class="hl-5">constructor</span><span class="hl-1">() {</span><br/><span class="hl-1">    </span><span class="hl-5">super</span><span class="hl-1">({ </span><span class="hl-7">appName:</span><span class="hl-1"> </span><span class="hl-3">&#39;TestName&#39;</span><span class="hl-1">, </span><span class="hl-7">appCode:</span><span class="hl-1"> </span><span class="hl-3">&#39;testcode&#39;</span><span class="hl-1"> });</span><br/><span class="hl-1">    </span><span class="hl-0">// OPTION 01</span><br/><span class="hl-1">    </span><span class="hl-5">this</span><span class="hl-1">.</span><span class="hl-2">addModule</span><span class="hl-1">(</span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-2">ExampleModulen</span><span class="hl-1">(</span><span class="hl-5">this</span><span class="hl-1">));</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">}</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-8">kernel</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-2">Kernel</span><span class="hl-1">();</span><br/><span class="hl-0">// OPTION 02</span><br/><span class="hl-1">  </span><span class="hl-7">kernel</span><span class="hl-1">.</span><span class="hl-2">setTriggerFunction</span><span class="hl-1">(</span><span class="hl-3">&#39;pre&#39;</span><span class="hl-1">, </span><span class="hl-5">async</span><span class="hl-1"> (</span><span class="hl-7">ik</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-7">ik</span><span class="hl-1">.</span><span class="hl-2">addModule</span><span class="hl-1">(</span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-2">ExampleModulen</span><span class="hl-1">(</span><span class="hl-7">ik</span><span class="hl-1">));</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-7">kernel</span><span class="hl-1">.</span><span class="hl-2">start</span><span class="hl-1">();</span>
+<pre><code class="typescript"><span class="hl-8">// Default use</span><br/><br/><span class="hl-5">class</span><span class="hl-1"> </span><span class="hl-6">ExampleModulen</span><span class="hl-1"> </span><span class="hl-5">extends</span><span class="hl-1"> </span><span class="hl-6">CoreKernelModule</span><span class="hl-1">&lt;</span><span class="hl-6">any</span><span class="hl-1">, </span><span class="hl-6">any</span><span class="hl-1">, </span><span class="hl-6">any</span><span class="hl-1">, </span><span class="hl-6">any</span><span class="hl-1">, </span><span class="hl-6">any</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">  </span><span class="hl-5">constructor</span><span class="hl-1">(</span><span class="hl-4">module</span><span class="hl-1">: </span><span class="hl-6">ICoreKernel</span><span class="hl-1">&lt;</span><span class="hl-6">any</span><span class="hl-1">&gt;) {</span><br/><span class="hl-1">    </span><span class="hl-5">super</span><span class="hl-1">(</span><span class="hl-2">&#39;example&#39;</span><span class="hl-1">, </span><span class="hl-6">module</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-0">beforeServiceStart</span><span class="hl-1">(): </span><span class="hl-6">Promise</span><span class="hl-1">&lt;</span><span class="hl-6">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-6">Promise</span><span class="hl-1">.</span><span class="hl-0">resolve</span><span class="hl-1">(</span><span class="hl-5">undefined</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-0">final</span><span class="hl-1">(): </span><span class="hl-6">Promise</span><span class="hl-1">&lt;</span><span class="hl-6">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-6">Promise</span><span class="hl-1">.</span><span class="hl-0">resolve</span><span class="hl-1">(</span><span class="hl-5">undefined</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-0">initModule</span><span class="hl-1">(): </span><span class="hl-6">Promise</span><span class="hl-1">&lt;</span><span class="hl-6">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-6">Promise</span><span class="hl-1">.</span><span class="hl-0">resolve</span><span class="hl-1">(</span><span class="hl-5">undefined</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-0">startup</span><span class="hl-1">(): </span><span class="hl-6">Promise</span><span class="hl-1">&lt;</span><span class="hl-6">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-3">return</span><span class="hl-1"> </span><span class="hl-6">Promise</span><span class="hl-1">.</span><span class="hl-0">resolve</span><span class="hl-1">(</span><span class="hl-5">undefined</span><span class="hl-1">);</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">}</span><br/><br/><span class="hl-5">class</span><span class="hl-1"> </span><span class="hl-6">Kernel</span><span class="hl-1"> </span><span class="hl-5">extends</span><span class="hl-1"> </span><span class="hl-6">CoreKernel</span><span class="hl-1">&lt;</span><span class="hl-6">any</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">  </span><span class="hl-5">constructor</span><span class="hl-1">() {</span><br/><span class="hl-1">    </span><span class="hl-5">super</span><span class="hl-1">({ </span><span class="hl-4">appName:</span><span class="hl-1"> </span><span class="hl-2">&#39;TestName&#39;</span><span class="hl-1">, </span><span class="hl-4">appCode:</span><span class="hl-1"> </span><span class="hl-2">&#39;testcode&#39;</span><span class="hl-1"> });</span><br/><span class="hl-1">    </span><span class="hl-8">// OPTION 01</span><br/><span class="hl-1">    </span><span class="hl-5">this</span><span class="hl-1">.</span><span class="hl-0">addModule</span><span class="hl-1">(</span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">ExampleModulen</span><span class="hl-1">(</span><span class="hl-5">this</span><span class="hl-1">));</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">}</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-9">kernel</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">Kernel</span><span class="hl-1">();</span><br/><span class="hl-8">// OPTION 02</span><br/><span class="hl-1">  </span><span class="hl-4">kernel</span><span class="hl-1">.</span><span class="hl-0">setTriggerFunction</span><span class="hl-1">(</span><span class="hl-2">&#39;pre&#39;</span><span class="hl-1">, </span><span class="hl-5">async</span><span class="hl-1"> (</span><span class="hl-4">ik</span><span class="hl-1">) </span><span class="hl-5">=&gt;</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-4">ik</span><span class="hl-1">.</span><span class="hl-0">addModule</span><span class="hl-1">(</span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">ExampleModulen</span><span class="hl-1">(</span><span class="hl-4">ik</span><span class="hl-1">));</span><br/><span class="hl-1">});</span><br/><br/><span class="hl-4">kernel</span><span class="hl-1">.</span><span class="hl-0">start</span><span class="hl-1">();</span>
 </code><button type="button">Copy</button></pre>
 
 </div></section>
@@ -24,7 +24,7 @@
 <li><span id="p"><span class="tsd-kind-type-parameter">P</span> <span class="tsd-signature-keyword">extends</span> <a href="../types/ICoreClient.html" class="tsd-signature-type tsd-kind-type-alias">ICoreClient</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></span></li>
 <li><span id="c"><span class="tsd-kind-type-parameter">C</span> <span class="tsd-signature-keyword">extends</span> <a href="../interfaces/ICoreCache.html" class="tsd-signature-type tsd-kind-interface">ICoreCache</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></span></li>
 <li><span id="e"><span class="tsd-kind-type-parameter">E</span> <span class="tsd-signature-keyword">extends</span> <a href="../interfaces/ICorePresenter.html" class="tsd-signature-type tsd-kind-interface">ICorePresenter</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></span></li></ul></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="1810">
+<section class="tsd-panel tsd-hierarchy" data-refl="2832">
 <h4>Hierarchy (<a href="../hierarchy.html#CoreKernelModule">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="CoreLogChannel.html" class="tsd-signature-type tsd-kind-class">CoreLogChannel</a>
@@ -38,7 +38,7 @@
 <ul class="tsd-hierarchy">
 <li><a href="../interfaces/ICoreKernelModule.html" class="tsd-signature-type tsd-kind-interface">ICoreKernelModule</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#p">P</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#c">C</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#e">E</a><span class="tsd-signature-symbol">&gt;</span></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L64">classes/CoreKernelModule.ts:64</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L64">classes/CoreKernelModule.ts:64</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -134,7 +134,7 @@
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">CoreKernelModule</a><span class="tsd-signature-symbol">&lt;</span><a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#t">T</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#p">P</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#c">C</a><span class="tsd-signature-symbol">,</span> <a class="tsd-signature-type tsd-kind-type-parameter" href="#e">E</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Overrides <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#constructor">constructor</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L140">classes/CoreKernelModule.ts:140</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L140">classes/CoreKernelModule.ts:140</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -143,20 +143,20 @@
 <div class="tsd-signature"><span class="tsd-kind-property">channel</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
 <p>Inherited from <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#channel">channel</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreLogChannel.ts#L18">classes/CoreLogChannel.ts:18</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreLogChannel.ts#L18">classes/CoreLogChannel.ts:18</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="logger"><span>logger</span><a href="#logger" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">logger</span><span class="tsd-signature-symbol">:</span> <a href="CoreLogger.html" class="tsd-signature-type tsd-kind-class">CoreLogger</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></div><aside class="tsd-sources">
 <p>Inherited from <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#logger">logger</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreLogChannel.ts#L16">classes/CoreLogChannel.ts:16</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreLogChannel.ts#L16">classes/CoreLogChannel.ts:16</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-protected">
 <h3 class="tsd-anchor-link" id="trigger"><code class="tsd-tag">Protected</code> <code class="tsd-tag">Optional</code><span>trigger</span><a href="#trigger" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">trigger</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></div>
 <div class="tsd-comment tsd-typography"><p>Optional trigger function to be executed during registration.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L77">classes/CoreKernelModule.ts:77</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L77">classes/CoreKernelModule.ts:77</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -177,7 +177,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#addaction">addAction</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L378">classes/CoreKernelModule.ts:378</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L379">classes/CoreKernelModule.ts:379</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="addservice"><span>add<wbr/>Service</span><a href="#addservice" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -195,7 +195,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#addservice">addService</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L388">classes/CoreKernelModule.ts:388</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L389">classes/CoreKernelModule.ts:389</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="addsrcbridge"><span>add<wbr/>Src<wbr/>Bridge</span><a href="#addsrcbridge" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -213,7 +213,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#addsrcbridge">addSrcBridge</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L194">classes/CoreKernelModule.ts:194</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L194">classes/CoreKernelModule.ts:194</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="addtarbridge"><span>add<wbr/>Tar<wbr/>Bridge</span><a href="#addtarbridge" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -231,7 +231,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#addtarbridge">addTarBridge</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L202">classes/CoreKernelModule.ts:202</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L202">classes/CoreKernelModule.ts:202</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="beforeservicestart"><span>before<wbr/>Service<wbr/>Start</span><a href="#beforeservicestart" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -243,7 +243,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#beforeservicestart">beforeServiceStart</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L323">classes/CoreKernelModule.ts:323</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L323">classes/CoreKernelModule.ts:323</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="debug"><span>debug</span><a href="#debug" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -258,7 +258,7 @@
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#debug">debug</a></p>
 <p>Inherited from <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#debug">debug</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreLogChannel.ts#L41">classes/CoreLogChannel.ts:41</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreLogChannel.ts#L41">classes/CoreLogChannel.ts:41</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="error"><span>error</span><a href="#error" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -273,7 +273,7 @@
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#error">error</a></p>
 <p>Inherited from <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#error">error</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreLogChannel.ts#L53">classes/CoreLogChannel.ts:53</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreLogChannel.ts#L53">classes/CoreLogChannel.ts:53</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="final"><span>final</span><a href="#final" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -285,7 +285,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#final">final</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L478">classes/CoreKernelModule.ts:478</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L489">classes/CoreKernelModule.ts:489</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getactionlist"><span>get<wbr/>Action<wbr/>List</span><a href="#getactionlist" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -297,7 +297,7 @@
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/ICoreAction.html" class="tsd-signature-type tsd-kind-interface">ICoreAction</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/ICoreKernel.html" class="tsd-signature-type tsd-kind-interface">ICoreKernel</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">,</span> <a href="../types/ICoreAnyModule.html" class="tsd-signature-type tsd-kind-type-alias">ICoreAnyModule</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">[]</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getactionlist">getActionList</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L158">classes/CoreKernelModule.ts:158</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L158">classes/CoreKernelModule.ts:158</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getbridgemodule"><span>get<wbr/>Bridge<wbr/>Module</span><a href="#getbridgemodule" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -320,7 +320,7 @@
 <aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getbridgemodule">getBridgeModule</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L465">classes/CoreKernelModule.ts:465</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L476">classes/CoreKernelModule.ts:476</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getbridges"><span>get<wbr/>Bridges</span><a href="#getbridges" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -332,7 +332,7 @@
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/ICoreBridge.html" class="tsd-signature-type tsd-kind-interface">ICoreBridge</a><span class="tsd-signature-symbol">[]</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getbridges">getBridges</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L456">classes/CoreKernelModule.ts:456</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L467">classes/CoreKernelModule.ts:467</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getcache"><span>get<wbr/>Cache</span><a href="#getcache" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -348,7 +348,7 @@
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getcache">getCache</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L282">classes/CoreKernelModule.ts:282</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L282">classes/CoreKernelModule.ts:282</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getclient"><span>get<wbr/>Client</span><a href="#getclient" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -364,7 +364,7 @@
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getclient">getClient</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L263">classes/CoreKernelModule.ts:263</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L263">classes/CoreKernelModule.ts:263</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getdb"><span>get<wbr/>Db</span><a href="#getdb" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -380,7 +380,7 @@
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getdb">getDb</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L244">classes/CoreKernelModule.ts:244</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L244">classes/CoreKernelModule.ts:244</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getdependencylist"><span>get<wbr/>Dependency<wbr/>List</span><a href="#getdependencylist" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -392,7 +392,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getdependencylist">getDependencyList</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L449">classes/CoreKernelModule.ts:449</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L460">classes/CoreKernelModule.ts:460</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getkernel"><span>get<wbr/>Kernel</span><a href="#getkernel" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -404,7 +404,7 @@
 <h4 class="tsd-returns-title">Returns <a class="tsd-signature-type tsd-kind-type-parameter" href="#k">K</a></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getkernel">getKernel</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L435">classes/CoreKernelModule.ts:435</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L446">classes/CoreKernelModule.ts:446</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getlogger"><span>get<wbr/>Logger</span><a href="#getlogger" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -416,7 +416,7 @@
 <h4 class="tsd-returns-title">Returns <a href="CoreLogger.html" class="tsd-signature-type tsd-kind-class">CoreLogger</a></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getlogger">getLogger</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L485">classes/CoreKernelModule.ts:485</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L496">classes/CoreKernelModule.ts:496</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getname"><span>get<wbr/>Name</span><a href="#getname" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -429,7 +429,7 @@
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getname">getName</a></p>
 <p>Overrides <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#getname">getName</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L442">classes/CoreKernelModule.ts:442</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L453">classes/CoreKernelModule.ts:453</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getpresenter"><span>get<wbr/>Presenter</span><a href="#getpresenter" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -445,7 +445,7 @@
 </div></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getpresenter">getPresenter</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L225">classes/CoreKernelModule.ts:225</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L225">classes/CoreKernelModule.ts:225</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getservicelist"><span>get<wbr/>Service<wbr/>List</span><a href="#getservicelist" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -457,7 +457,7 @@
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/ICoreService.html" class="tsd-signature-type tsd-kind-interface">ICoreService</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/ICoreKernel.html" class="tsd-signature-type tsd-kind-interface">ICoreKernel</a><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">,</span> <a href="../types/ICoreAnyModule.html" class="tsd-signature-type tsd-kind-type-alias">ICoreAnyModule</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">any</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">[]</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#getservicelist">getServiceList</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L397">classes/CoreKernelModule.ts:397</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L398">classes/CoreKernelModule.ts:398</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="hascache"><span>has<wbr/>Cache</span><a href="#hascache" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -469,7 +469,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#hascache">hasCache</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L186">classes/CoreKernelModule.ts:186</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L186">classes/CoreKernelModule.ts:186</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="hasclient"><span>has<wbr/>Client</span><a href="#hasclient" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -481,7 +481,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#hasclient">hasClient</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L172">classes/CoreKernelModule.ts:172</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L172">classes/CoreKernelModule.ts:172</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="hasdb"><span>has<wbr/>Db</span><a href="#hasdb" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -493,7 +493,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#hasdb">hasDb</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L165">classes/CoreKernelModule.ts:165</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L165">classes/CoreKernelModule.ts:165</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="haspresenter"><span>has<wbr/>Presenter</span><a href="#haspresenter" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -505,7 +505,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#haspresenter">hasPresenter</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L179">classes/CoreKernelModule.ts:179</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L179">classes/CoreKernelModule.ts:179</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="info"><span>info</span><a href="#info" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -520,7 +520,7 @@
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#info">info</a></p>
 <p>Inherited from <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#info">info</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreLogChannel.ts#L47">classes/CoreLogChannel.ts:47</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreLogChannel.ts#L47">classes/CoreLogChannel.ts:47</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="initmodule"><code class="tsd-tag">Abstract</code><span>init<wbr/>Module</span><a href="#initmodule" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -531,7 +531,7 @@
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L318">classes/CoreKernelModule.ts:318</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L318">classes/CoreKernelModule.ts:318</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="lerror"><span>l<wbr/>Error</span><a href="#lerror" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -546,7 +546,7 @@
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#lerror">lError</a></p>
 <p>Inherited from <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#lerror">lError</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreLogChannel.ts#L71">classes/CoreLogChannel.ts:71</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreLogChannel.ts#L71">classes/CoreLogChannel.ts:71</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="log"><span>log</span><a href="#log" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -561,7 +561,7 @@
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#log">log</a></p>
 <p>Inherited from <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#log">log</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreLogChannel.ts#L35">classes/CoreLogChannel.ts:35</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreLogChannel.ts#L35">classes/CoreLogChannel.ts:35</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="notifybridges"><span>notify<wbr/>Bridges</span><a href="#notifybridges" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -578,7 +578,7 @@
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L311">classes/CoreKernelModule.ts:311</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L311">classes/CoreKernelModule.ts:311</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="register"><span>register</span><a href="#register" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -596,7 +596,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#register">register</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L331">classes/CoreKernelModule.ts:331</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L331">classes/CoreKernelModule.ts:331</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="setcache"><span>set<wbr/>Cache</span><a href="#setcache" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -614,7 +614,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#setcache">setCache</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L293">classes/CoreKernelModule.ts:293</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L293">classes/CoreKernelModule.ts:293</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="setclient"><span>set<wbr/>Client</span><a href="#setclient" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -632,7 +632,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#setclient">setClient</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L274">classes/CoreKernelModule.ts:274</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L274">classes/CoreKernelModule.ts:274</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="setdb"><span>set<wbr/>Db</span><a href="#setdb" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -650,7 +650,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#setdb">setDb</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L255">classes/CoreKernelModule.ts:255</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L255">classes/CoreKernelModule.ts:255</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="setlogger"><span>set<wbr/>Logger</span><a href="#setlogger" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -664,7 +664,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#setlogger">setLogger</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreLogChannel.ts#L31">classes/CoreLogChannel.ts:31</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreLogChannel.ts#L31">classes/CoreLogChannel.ts:31</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="setpresenter"><span>set<wbr/>Presenter</span><a href="#setpresenter" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -682,7 +682,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#setpresenter">setPresenter</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L236">classes/CoreKernelModule.ts:236</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L236">classes/CoreKernelModule.ts:236</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="shutdown"><span>shutdown</span><a href="#shutdown" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -694,7 +694,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#shutdown">shutdown</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L358">classes/CoreKernelModule.ts:358</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L359">classes/CoreKernelModule.ts:359</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="start"><span>start</span><a href="#start" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -706,7 +706,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#start">start</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L216">classes/CoreKernelModule.ts:216</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L216">classes/CoreKernelModule.ts:216</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="startservice"><span>start<wbr/>Service</span><a href="#startservice" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -725,7 +725,7 @@
 <aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#startservice">startService</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L422">classes/CoreKernelModule.ts:422</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L431">classes/CoreKernelModule.ts:431</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="startup"><span>startup</span><a href="#startup" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -737,7 +737,7 @@
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#startup">startup</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L209">classes/CoreKernelModule.ts:209</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L209">classes/CoreKernelModule.ts:209</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="stopservice"><span>stop<wbr/>Service</span><a href="#stopservice" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -756,7 +756,7 @@
 <aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#stopservice">stopService</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L406">classes/CoreKernelModule.ts:406</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L415">classes/CoreKernelModule.ts:415</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="verbose"><span>verbose</span><a href="#verbose" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -771,7 +771,7 @@
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#verbose">verbose</a></p>
 <p>Inherited from <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#verbose">verbose</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreLogChannel.ts#L65">classes/CoreLogChannel.ts:65</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreLogChannel.ts#L65">classes/CoreLogChannel.ts:65</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="waitforbridgestate"><span>wait<wbr/>For<wbr/>Bridge<wbr/>State</span><a href="#waitforbridgestate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -788,7 +788,7 @@
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreKernelModule.ts#L301">classes/CoreKernelModule.ts:301</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreKernelModule.ts#L301">classes/CoreKernelModule.ts:301</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="warn"><span>warn</span><a href="#warn" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -803,7 +803,7 @@
 <p>Implementation of <a href="../interfaces/ICoreKernelModule.html">ICoreKernelModule</a>.<a href="../interfaces/ICoreKernelModule.html#warn">warn</a></p>
 <p>Inherited from <a href="CoreLogChannel.html">CoreLogChannel</a>.<a href="CoreLogChannel.html#warn">warn</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/a9d86abdc2060b7d75944cfec1c9568b93222e1c/src/classes/CoreLogChannel.ts#L59">classes/CoreLogChannel.ts:59</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/CoreLogChannel.ts#L59">classes/CoreLogChannel.ts:59</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -826,7 +826,8 @@
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
 <div><a href="#addaction"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Action</span></a><a href="#addservice"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Service</span></a><a href="#addsrcbridge"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Src<wbr/>Bridge</span></a><a href="#addtarbridge"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Tar<wbr/>Bridge</span></a><a href="#beforeservicestart"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>before<wbr/>Service<wbr/>Start</span></a><a href="#debug" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>debug</span></a><a href="#error" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>error</span></a><a href="#final"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>final</span></a><a href="#getactionlist"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Action<wbr/>List</span></a><a href="#getbridgemodule"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Bridge<wbr/>Module</span></a><a href="#getbridges"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Bridges</span></a><a href="#getcache"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Cache</span></a><a href="#getclient"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Client</span></a><a href="#getdb"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Db</span></a><a href="#getdependencylist"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Dependency<wbr/>List</span></a><a href="#getkernel"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Kernel</span></a><a href="#getlogger"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Logger</span></a><a href="#getname"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Name</span></a><a href="#getpresenter"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Presenter</span></a><a href="#getservicelist"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Service<wbr/>List</span></a><a href="#hascache"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>has<wbr/>Cache</span></a><a href="#hasclient"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>has<wbr/>Client</span></a><a href="#hasdb"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>has<wbr/>Db</span></a><a href="#haspresenter"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>has<wbr/>Presenter</span></a><a href="#info" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>info</span></a><a href="#initmodule"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>init<wbr/>Module</span></a><a href="#lerror" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>l<wbr/>Error</span></a><a href="#log" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>log</span></a><a href="#notifybridges"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>notify<wbr/>Bridges</span></a><a href="#register"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>register</span></a><a href="#setcache"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Cache</span></a><a href="#setclient"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Client</span></a><a href="#setdb"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Db</span></a><a href="#setlogger" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Logger</span></a><a href="#setpresenter"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Presenter</span></a><a href="#shutdown"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>shutdown</span></a><a href="#start"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>start</span></a><a href="#startservice"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>start<wbr/>Service</span></a><a href="#startup"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>startup</span></a><a href="#stopservice"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>stop<wbr/>Service</span></a><a href="#verbose" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>verbose</span></a><a href="#waitforbridgestate"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>wait<wbr/>For<wbr/>Bridge<wbr/>State</span></a><a href="#warn" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>warn</span></a></div></details></div></details></div>
 <div class="site-menu">
-<nav class="tsd-navigation"><a href="../modules.html">@grandlinex/core</a>
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://www.grandlinex.com/docs/packages/core/" class="tsd-nav-link">Documentation</a><a href="https://github.com/GrandlineX/core" class="tsd-nav-link">GitHub</a></nav>
+<nav class="tsd-navigation"><a href="../modules.html">@grandlinex/core - v4.0.0-alpha.1</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
