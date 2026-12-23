@@ -1,5 +1,6 @@
 import CoreEntity from './CoreEntity';
 import type {
+  CacheOptions,
   FindOrCreateResult,
   ICoreCache,
   ICoreEntityHandler,
@@ -16,6 +17,7 @@ import {
   getColumnMeta,
   getEntityConstraints,
 } from './annotation';
+import CoreCache from './CoreCache';
 import { EntityValidator } from '../utils';
 import CMap from './CoreMap';
 import { CoreQuery, isEmptySearch, SubQuery } from './query';
@@ -38,6 +40,11 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
 
   private ownCache?: ICoreCache | null;
 
+  private readonly cacheOptions: CacheOptions;
+
+  /** Counts changes, so that objects read before a change are not cached after it */
+  private changes = 0;
+
   protected e_con: ICoreEntityHandler;
 
   protected className: string;
@@ -48,7 +55,10 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     getIns: () => E,
     noCache = false,
     getCache: () => ICoreCache | null = () => con.getCache(),
+    cacheOptions: CacheOptions = {},
   ) {
+    CoreCache.getTtl(cacheOptions);
+    this.cacheOptions = cacheOptions;
     this.e_con = con;
     this.className = name;
     this.getIns = getIns;
@@ -94,15 +104,17 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     args: EUpDateProperties<E>,
   ): Promise<boolean> {
     this.validateUpdate(args);
-    await this.dropFromCache([e_id]);
-
-    return this.e_con.updateEntity<E>(
-      {
-        className: this.className,
-        meta: this.propMap,
-      },
-      e_id,
-      args,
+    return this.write(
+      () =>
+        this.e_con.updateEntity<E>(
+          {
+            className: this.className,
+            meta: this.propMap,
+          },
+          e_id,
+          args,
+        ),
+      () => this.dropFromCache([e_id]),
     );
   }
 
@@ -111,15 +123,17 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     args: EUpDateProperties<E>,
   ): Promise<boolean> {
     this.validateUpdate(args);
-    await this.dropFromCache(e_id);
-
-    return this.e_con.updateBulkEntity<E>(
-      {
-        className: this.className,
-        meta: this.propMap,
-      },
-      e_id,
-      args,
+    return this.write(
+      () =>
+        this.e_con.updateBulkEntity<E>(
+          {
+            className: this.className,
+            meta: this.propMap,
+          },
+          e_id,
+          args,
+        ),
+      () => this.dropFromCache(e_id),
     );
   }
 
@@ -137,13 +151,10 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     if (!Object.keys(args).some((key) => key !== 'e_id')) {
       throw this.e_con.lError(`No fields to update in ${this.className}`);
     }
-    const count = await this.e_con.updateWhere<E>(
-      this.getConfig(),
-      search,
-      args,
+    return this.write(
+      () => this.e_con.updateWhere<E>(this.getConfig(), search, args),
+      () => this.clearCache(),
     );
-    await this.clearCache();
-    return count;
   }
 
   /**
@@ -153,10 +164,11 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
    */
   async deleteWhere(search: QInterfaceSearch<E>): Promise<number> {
     this.refuseEmpty(search);
-    const count = await this.e_con.deleteWhere<E>(this.getConfig(), search);
-    await this.clearCache();
-    await this.e_con.clearDependents?.(this.className);
-    return count;
+    return this.write(
+      () => this.e_con.deleteWhere<E>(this.getConfig(), search),
+      () => this.clearCache(),
+      true,
+    );
   }
 
   /**
@@ -179,14 +191,10 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     if (!Number.isFinite(by) || (isWhole && !Number.isSafeInteger(by))) {
       throw this.e_con.lError(`Cannot add ${by} to ${String(field)}`);
     }
-    const result = await this.e_con.incrementEntity<E>(
-      this.getConfig(),
-      e_id,
-      field,
-      by,
+    return this.write(
+      () => this.e_con.incrementEntity<E>(this.getConfig(), e_id, field, by),
+      () => this.dropFromCache([e_id]),
     );
-    await this.dropFromCache([e_id]);
-    return result;
   }
 
   /**
@@ -218,6 +226,7 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
         return has;
       }
     }
+    const { changes } = this;
     const res = await this.e_con.getEntityById<E>(
       {
         className: this.className,
@@ -225,8 +234,8 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
       },
       id,
     );
-    if (res && this.cache) {
-      await this.cache.setE<E>(this.className, res);
+    if (res) {
+      await this.toCache(res, changes);
     }
     return res;
   }
@@ -242,6 +251,7 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
       }
     }
     const missing = id.filter((i) => !map.has(i));
+    const { changes } = this;
     const res = await this.e_con.getEntityBulkById<E>(
       {
         className: this.className,
@@ -251,9 +261,7 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     );
     for (const r of res) {
       map.set(r.e_id, r);
-      if (this.cache) {
-        await this.cache.setE<E>(this.className, r);
-      }
+      await this.toCache(r, changes);
     }
     return map.toValueArray();
   }
@@ -362,17 +370,19 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
   }
 
   async delete(e_id: string): Promise<boolean> {
-    await this.dropFromCache([e_id]);
-    const result = await this.e_con.deleteEntityById(this.className, e_id);
-    await this.e_con.clearDependents?.(this.className);
-    return result;
+    return this.write(
+      () => this.e_con.deleteEntityById(this.className, e_id),
+      () => this.dropFromCache([e_id]),
+      true,
+    );
   }
 
   async deleteBulk(e_id: string[]): Promise<boolean> {
-    await this.dropFromCache(e_id);
-    const result = await this.e_con.deleteEntityBulkById(this.className, e_id);
-    await this.e_con.clearDependents?.(this.className);
-    return result;
+    return this.write(
+      () => this.e_con.deleteEntityBulkById(this.className, e_id),
+      () => this.dropFromCache(e_id),
+      true,
+    );
   }
 
   async init(): Promise<boolean> {
@@ -396,6 +406,41 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     await this.changeCache((cache) => cache.clearAllE(this.className));
   }
 
+  /**
+   * Change the database and clear the cache afterwards, also after an error: the change
+   * may have been saved nevertheless.
+   * @param isDelete the database may have changed other entities as well
+   */
+  private async write<T>(
+    fn: () => Promise<T>,
+    clear: () => Promise<void>,
+    isDelete = false,
+  ): Promise<T> {
+    try {
+      return await fn();
+    } finally {
+      await clear();
+      if (isDelete) {
+        await this.e_con.clearDependents?.(this.className);
+      }
+    }
+  }
+
+  /**
+   * Put an object from the database into the cache
+   * @param changes number of changes before it was read
+   */
+  private async toCache(entity: E, changes: number): Promise<void> {
+    const { cache } = this;
+    if (!cache || this.changes !== changes) {
+      return;
+    }
+    await cache.setE<E>(this.className, entity, this.cacheOptions);
+    if (this.changes !== changes) {
+      await cache.deleteE(this.className, entity.e_id);
+    }
+  }
+
   private async dropFromCache(e_id: string[]): Promise<void> {
     await this.changeCache(async (cache) => {
       for (const id of e_id) {
@@ -412,7 +457,15 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     if (!cache) {
       return;
     }
-    const drop = () => fn(cache);
+    const drop = async () => {
+      this.changes += 1;
+      try {
+        await fn(cache);
+      } catch (e) {
+        // The change is saved, its caller could not do anything about it
+        this.e_con.error(`Cannot clear the cache of ${this.className}`, e);
+      }
+    };
     if (this.e_con.isInTransaction?.() && this.e_con.afterTransaction) {
       await this.e_con.afterTransaction(drop);
     } else {

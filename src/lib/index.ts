@@ -135,7 +135,7 @@ export interface ICoreEntityHandler<C extends ICoreCache | null = any>
   initEntity<E extends IEntity>(className: string, entity: E): Promise<boolean>;
   registerEntity<E extends CoreEntity>(
     ent: E,
-    noCache: boolean,
+    options?: EntityOptions | boolean,
   ): CoreEntityWrapper<E>;
 
   populate<E extends CoreEntity, EK extends keyof E, R extends CoreEntity>(
@@ -172,6 +172,39 @@ export enum BridgeState {
 
 export type ServiceStates = 'INIT' | 'RUNNING' | 'SLEEPING';
 
+export interface CacheOptions {
+  /** Lifetime in seconds. Without it the value stays until it is deleted. */
+  ttl?: number;
+}
+
+/** A part of a cache, see `scope` of {@link ICoreCache} */
+export interface CacheScope {
+  get<V = any>(key: string): Promise<V | null>;
+
+  set(key: string, val: unknown, options?: CacheOptions): Promise<void>;
+
+  getOrSet<V>(
+    key: string,
+    load: () => Promise<V> | V,
+    options?: CacheOptions,
+  ): Promise<V>;
+
+  delete(key: string): Promise<void>;
+
+  exist(key: string): Promise<boolean>;
+
+  /** Delete all values of this scope */
+  clear(): Promise<void>;
+}
+
+export interface EntityOptions {
+  /**
+   * Turn the cache on or off for this entity, or give its entries a lifetime. Without it
+   * the setting of the connection applies, see `setEntityCache`.
+   */
+  cache?: boolean | CacheOptions;
+}
+
 export interface ICoreCache<
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   K extends ICoreKernel<any> = ICoreKernel<any>,
@@ -186,9 +219,21 @@ export interface ICoreCache<
 > {
   start(): Promise<void>;
 
-  set(key: string, val: string): Promise<void>;
+  /** Store any value that is not null, see {@link CacheOptions} for its lifetime */
+  set(key: string, val: unknown, options?: CacheOptions): Promise<void>;
 
-  get(key: string): Promise<string | null>;
+  /** Get a copy of a value, or null */
+  get<V = any>(key: string): Promise<V | null>;
+
+  /** Get a value, or load and store it if it is missing */
+  getOrSet<V>(
+    key: string,
+    load: () => Promise<V> | V,
+    options?: CacheOptions,
+  ): Promise<V>;
+
+  /** A part of the cache with keys of its own that can be cleared separately */
+  scope(name: string): CacheScope;
 
   delete(key: string): Promise<void>;
 
@@ -196,7 +241,11 @@ export interface ICoreCache<
 
   exist(key: string): Promise<boolean>;
 
-  setE<R extends IEntity>(className: string, val: R): Promise<void>;
+  setE<R extends IEntity>(
+    className: string,
+    val: R,
+    options?: CacheOptions,
+  ): Promise<void>;
 
   getE<R extends IEntity>(className: string, e_id: string): Promise<R | null>;
 

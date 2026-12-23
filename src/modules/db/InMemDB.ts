@@ -1,5 +1,6 @@
 import CoreDBCon from '../../classes/CoreDBCon';
 import type {
+  EntityOptions,
   ConfigType,
   ICoreKernelModule,
   QInterfaceSearch,
@@ -58,9 +59,9 @@ export default class InMemDB extends CoreDBCon<Map<string, CoreEntity[]>> {
 
   registerEntity<E extends CoreEntity>(
     ent: E,
-    noCache = false,
+    options: EntityOptions | boolean = {},
   ): CoreEntityWrapper<E> {
-    const wrapper = super.registerEntity(ent, noCache);
+    const wrapper = super.registerEntity(ent, options);
     owners.set(wrapper, this.e_map);
     return wrapper;
   }

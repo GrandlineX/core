@@ -10,6 +10,7 @@ import testService from './service';
 import testLogger from './logger';
 import testSQL from './sql';
 import testQuery from './query';
+import testCache from './cache';
 import testSchema from './schema';
 import testTransaction from './transaction';
 
@@ -27,6 +28,7 @@ const TestLib = {
   testTransaction,
   testSQL,
   testQuery,
+  testCache,
   testSchema,
 };
 

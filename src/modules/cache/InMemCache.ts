@@ -1,85 +1,116 @@
-import { clearInterval } from 'timers';
-import { CoreCache, type IEntity } from '../../classes';
-import type { ICoreKernelModule } from '../../lib';
+import {
+  CoreCache,
+  decodeCacheValue,
+  encodeCacheValue,
+  type IEntity,
+} from '../../classes';
+import type { CacheOptions, ICoreKernelModule } from '../../lib';
+
+interface Entry {
+  value: string;
+  /** Time in milliseconds, undefined without a limit */
+  end?: number;
+}
+
+/** Time in milliseconds between two searches for entries that have expired */
+const SWEEP = 60_000;
 
 /**
- * In-memory cache implementation that extends {@link CoreCache}.
+ * Cache in the memory of the process, for values and entities. Values come back as a
+ * copy.
  *
- * This cache stores simple key/value pairs as well as entity objects indexed
- * by their class name and unique identifier.  It optionally clears all
- * cached data at a configurable interval via {@link #start} and
- * {@link #stop}.
+ * With `deleteTime` it also clears everything in a fixed interval.
  */
 export default class InMemCache extends CoreCache {
-  keyMap: Map<string, string>;
+  private readonly values = new Map<string, Entry>();
 
-  eMap: Map<string, Map<string, any>>;
+  private readonly entities = new Map<string, Map<string, Entry>>();
+
+  private nextSweep = 0;
 
   loop: ReturnType<typeof setInterval> | null;
 
   deleteTime?: number;
 
+  /**
+   * @param module the module that uses the cache
+   * @param deleteTime time in milliseconds after which everything is cleared, again and
+   * again
+   */
   constructor(
     module: ICoreKernelModule<any, any, any, any, any>,
     deleteTime?: number,
   ) {
     super(`inMemCache`, module);
-    this.keyMap = new Map<string, string>();
-    this.eMap = new Map<string, Map<string, any>>();
     this.loop = null;
     this.deleteTime = deleteTime;
     this.flash = this.flash.bind(this);
   }
 
   async clearAll(): Promise<void> {
-    this.keyMap.clear();
+    this.forgetLoads();
+    this.values.clear();
   }
 
   async clearAllE(className: string): Promise<void> {
-    this.eMap.get(className)?.clear();
+    this.entities.delete(className);
   }
 
   async delete(key: string): Promise<void> {
-    this.keyMap.delete(key);
+    this.forgetLoads(key);
+    this.values.delete(key);
   }
 
   async deleteE(className: string, e_id: string): Promise<boolean> {
-    return this.eMap.get(className)?.delete(e_id) || true;
+    this.entities.get(className)?.delete(e_id);
+    return true;
   }
 
   async exist(key: string): Promise<boolean> {
-    return this.keyMap.has(key);
+    return InMemCache.read(this.values, key) !== null;
   }
 
-  async get(key: string): Promise<string | null> {
-    return this.keyMap.get(key) ?? null;
+  async get<T = any>(key: string): Promise<T | null> {
+    const text = InMemCache.read(this.values, key);
+    return text === null ? null : decodeCacheValue<T>(text);
   }
 
   async getE<E extends IEntity>(
     className: string,
     e_id: string,
   ): Promise<E | null> {
-    return this.eMap.get(className)?.get(e_id);
+    const text = InMemCache.read(this.entities.get(className), e_id);
+    return text === null ? null : decodeCacheValue<E>(text);
   }
 
-  async set(key: string, val: string): Promise<void> {
-    this.keyMap.set(key, val);
+  async set(
+    key: string,
+    val: unknown,
+    options: CacheOptions = {},
+  ): Promise<void> {
+    const entry = InMemCache.entry(val, options);
+    this.sweep();
+    this.forgetLoads(key);
+    this.values.set(key, entry);
   }
 
-  async setE<E extends IEntity>(className: string, val: E): Promise<void> {
-    let cur = this.eMap.get(className);
-
-    if (!cur) {
-      cur = new Map<string, any>();
-      this.eMap.set(className, cur);
-    }
-    cur.set(val.e_id, val);
+  async setE<E extends IEntity>(
+    className: string,
+    val: E,
+    options: CacheOptions = {},
+  ): Promise<void> {
+    const entry = InMemCache.entry(val, options);
+    this.sweep();
+    const list = this.entities.get(className) ?? new Map<string, Entry>();
+    this.entities.set(className, list);
+    list.set(val.e_id, entry);
   }
 
   flash() {
     this.debug(`Clear cache:${this.channel}`);
-    this.keyMap.clear();
-    this.eMap.clear();
+    this.forgetLoads();
+    this.values.clear();
+    this.entities.clear();
   }
 
   async start(): Promise<void> {
@@ -92,14 +123,59 @@ export default class InMemCache extends CoreCache {
   async stop(): Promise<void> {
     if (this.loop) {
       clearInterval(this.loop);
-    }
-    await this.clearAll();
-    const iter = this.eMap.keys();
-    let key = iter.next();
-    while (!key.done || key.value !== undefined) {
-      await this.clearAllE(key.value);
-      key = iter.next();
+      this.loop = null;
     }
     this.flash();
+  }
+
+  protected async scopeKey(name: string, key: string): Promise<string> {
+    return this.scopePrefix(name) + key;
+  }
+
+  protected async clearScope(name: string): Promise<void> {
+    const prefix = this.scopePrefix(name);
+    this.forgetLoads(prefix, true);
+    for (const key of this.values.keys()) {
+      if (key.startsWith(prefix)) {
+        this.values.delete(key);
+      }
+    }
+  }
+
+  /** Remove expired entries, also those that nobody reads any more */
+  private sweep() {
+    const now = Date.now();
+    if (now < this.nextSweep) {
+      return;
+    }
+    this.nextSweep = now + SWEEP;
+    for (const list of [this.values, ...this.entities.values()]) {
+      for (const key of list.keys()) {
+        InMemCache.read(list, key);
+      }
+    }
+  }
+
+  private static entry(value: unknown, options: CacheOptions): Entry {
+    const ttl = CoreCache.getTtl(options);
+    return {
+      value: encodeCacheValue(value),
+      end: ttl === undefined ? undefined : Date.now() + ttl,
+    };
+  }
+
+  private static read(
+    list: Map<string, Entry> | undefined,
+    key: string,
+  ): string | null {
+    const entry = list?.get(key);
+    if (!entry) {
+      return null;
+    }
+    if (entry.end !== undefined && entry.end <= Date.now()) {
+      list!.delete(key);
+      return null;
+    }
+    return entry.value;
   }
 }

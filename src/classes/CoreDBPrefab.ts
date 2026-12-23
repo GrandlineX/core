@@ -1,4 +1,5 @@
 import type {
+  EntityOptions,
   ConfigType,
   IBaseDBUpdate,
   IDataBase,
@@ -62,9 +63,9 @@ export default abstract class CoreDBPrefab<
 
   registerEntity<E extends CoreEntity>(
     ent: E,
-    noCache = false,
+    options: EntityOptions | boolean = {},
   ): CoreEntityWrapper<E> {
-    return this.db.registerEntity<E>(ent, noCache);
+    return this.db.registerEntity<E>(ent, options);
   }
 
   getEntityWrapper<E extends CoreEntity>(

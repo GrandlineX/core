@@ -1,6 +1,7 @@
 import CoreAction from './CoreAction';
 import CoreBridge from './CoreBridge';
 import CoreCache from './CoreCache';
+import { decodeCacheValue, encodeCacheValue } from './cacheValue';
 import CoreClient from './CoreClient';
 import CoreDBCon from './CoreDBCon';
 import CoreSQLCon, { type SQLOptions } from './CoreSQLCon';
@@ -30,6 +31,8 @@ export {
   CoreDBPrefab,
   CoreElement,
   CoreCache,
+  decodeCacheValue,
+  encodeCacheValue,
   CoreAction,
   CoreClient,
   CoreBridge,

@@ -14,6 +14,12 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - `@Unique`, `@Index` and `@Check` for constraints and indexes of an entity
 - `@Column` accepts `references`, `onDelete`, `default`, `index` and `dbType`, a type of the database such as `SMALLINT`
 - `CoreDBUpdate` has functions to create, change and delete tables, columns, indexes and constraints, and `sql` for queries of your own. They work with every SQL database
+- Caches keep any value, not only text: `Date`, `Buffer` and `bigint` keep their type. `set` accepts a lifetime, `{ ttl: 60 }` in seconds
+- `getOrSet` of a cache loads a missing value, only once with several calls at the same time
+- `scope(name)` of a cache: a part with keys of its own that can be cleared separately
+- `registerEntity(entity, { cache })` turns the entity cache on or off for one entity, or sets its lifetime
+- `encodeCacheValue` and `decodeCacheValue` for caches of your own
+- `TestLib.testCache`: tests for a cache
 - `once(name, fn)` in `CoreDBUpdate`: a part that does not run twice if an update is repeated. Only needed for databases that cannot undo changes of tables, such as MariaDB
 - `SQLDialect` covers databases like MariaDB: quoted names, own types for keys, table options, `INSERT` that changes the existing row, no `UPDATE … RETURNING` and changes of tables that end a transaction
 - Settings `DB_SCHEMA`, the name of the schema, and `DB_MOVE_TO_PREFIX`, which moves tables of version 3
@@ -43,11 +49,14 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - Breaking: `InMemDB` throws an error for SQL, before it returned an empty list
 - Breaking: `InMemDB` searches like the SQL databases: `like`, `startsWith` and `endsWith` ignore the case, `not` and `notIn` do not find `null`, and unknown fields throw an error
 - Breaking: `ICoreEntityHandler` has more functions. `CoreDBCon` and `CoreDBPrefab` bring them along
+- Breaking: caches return copies. Before, a change of an object from `InMemCache` also changed the cache
+- Breaking: `ICoreCache` has more functions, `CoreCache` brings them along. `InMemCache` no longer has `keyMap` and `eMap`
 - Breaking: `notIn` with `null` in its list ignores it, before SQL databases found nothing
 - `upsert` is a single step if the search has the fields of a unique constraint, so several calls at the same time no longer create the object twice
 - `populate` returns `null` in the field if the object does not exist
 - Fields with the `dataType` `serial` can be `null` in a new object, the database sets the next number
 ### Fixed
+- The entity cache is cleared after a change instead of before it. Somebody who read at the same moment could put the old object back, and it stayed there
 - An error in `loop()` of a `CoreLoopService` no longer ends the process, it is logged and the next run is planned
 - `CoreLoopService.stop()` no longer waits forever if `loop()` did not call `next()`
 - `startService` starts a `CoreLoopService` again after it was stopped

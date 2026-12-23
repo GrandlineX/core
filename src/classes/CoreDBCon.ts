@@ -1,6 +1,7 @@
 import type {
   ConfigType,
   IBaseDBUpdate,
+  EntityOptions,
   ICoreCache,
   ICoreClient,
   ICoreKernel,
@@ -85,23 +86,32 @@ export default abstract class CoreDBCon<
     this.cacheEnabled = status;
   }
 
+  /**
+   * Make an entity known to the connection
+   * @param options cache of the entity, `true` turns it off
+   */
   registerEntity<E extends CoreEntity>(
     ent: E,
-    noCache = false,
+    options: EntityOptions | boolean = {},
   ): CoreEntityWrapper<E> {
     if (!validateEntity(ent)) {
       this.error(`Invalid Entity: ${ent.constructor.name}`);
       throw this.lError('Invalid Entity');
     }
     const cName = XUtil.getEntityNames(ent);
+    const { cache = this.cacheEnabled } =
+      typeof options === 'boolean'
+        ? { cache: options ? false : undefined }
+        : options;
     const wrapper = new CoreEntityWrapper(
       this,
       cName.tableName,
       () => {
         return ent;
       },
-      noCache || !this.cacheEnabled,
+      !cache,
       () => this.getModuleCache(),
+      typeof cache === 'object' ? cache : {},
     );
     this.wrapperMap.set(cName.className, wrapper);
     return wrapper;

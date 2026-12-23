@@ -150,6 +150,18 @@ class AddOwner extends CoreDBUpdate<ShopDb> {
 Type, default and constraints come from the class. Every function first checks if its
 work is already done.
 
+### Caches
+
+- Objects from a cache are copies. If you changed one to change the cache, store it with
+  `set` instead.
+- `InMemCache` no longer has `keyMap` and `eMap`. Use `get`, `set` and `clearAll`.
+- Classes that extend `CoreCache` have to accept any value in `set` and apply the
+  lifetime in `options`. `encodeCacheValue` and `decodeCacheValue` turn values into text
+  and back, `CoreCache.getTtl(options)` returns the lifetime in milliseconds. Call
+  `forgetLoads(key)` when a value changes. `TestLib.testCache` checks your class.
+- `get` returns `any` instead of `string`. Pass the type if you want it checked:
+  `cache.get<string>('key')`.
+
 ### `InMemDB` behaves like the other databases
 
 `runScripts` and `queryScript` throw an error instead of returning an empty list. Use the
