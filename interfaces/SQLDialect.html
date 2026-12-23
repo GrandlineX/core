@@ -16,7 +16,7 @@ queries.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">SQLDialect</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#crossschema">crossSchema</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#exactconflict">exactConflict</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#forwardreferences">forwardReferences</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#inlineindexes">inlineIndexes</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#name">name</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#restrictisdefault">restrictIsDefault</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#serialindex">serialIndex</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tableoptions">tableOptions</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#transactionalddl">transactionalDDL</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#updatereturning">updateReturning</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#createindex-1">createIndex</a><span class="tsd-signature-symbol">(</span><br/>        <span class="tsd-kind-parameter">schema</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>        <span class="tsd-kind-parameter">table</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>        <span class="tsd-kind-parameter">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>        <span class="tsd-kind-parameter">columns</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#dropindex-1">dropIndex</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">schema</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">table</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#fromdb-1">fromDb</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">meta</span><span class="tsd-signature-symbol">:</span> <a href="ColumnProps.html" class="tsd-signature-type tsd-kind-interface">ColumnProps</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">value</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#isdeadlock-1">isDeadlock</a><span class="tsd-signature-symbol">?</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">error</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#nextserial-1">nextSerial</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">table</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">column</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#onconflict-1">onConflict</a><span class="tsd-signature-symbol">?</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">unique</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">update</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#oneof-1">oneOf</a><span class="tsd-signature-symbol">(</span><br/>        <span class="tsd-kind-parameter">column</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>        <span class="tsd-kind-parameter">values</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span><br/>        <span class="tsd-kind-parameter">add</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">value</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#placeholder-1">placeholder</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">index</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#quote-1">quote</a><span class="tsd-signature-symbol">?</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">column</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#range-1">range</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">limit</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">offset</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#sortby-1">sortBy</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">column</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">order</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;ASC&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;DESC&quot;</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">canBeNull</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#todb-1">toDb</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">meta</span><span class="tsd-signature-symbol">:</span> <a href="ColumnProps.html" class="tsd-signature-type tsd-kind-interface">ColumnProps</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">value</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#toparam-1">toParam</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">value</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#type-1">type</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">dataType</span><span class="tsd-signature-symbol">:</span> <a href="../types/DataType.html" class="tsd-signature-type tsd-kind-type-alias">DataType</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">isKey</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L8">classes/sql/SQLDialect.ts:8</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L8">classes/sql/SQLDialect.ts:8</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -61,7 +61,7 @@ queries.</p>
 <div class="tsd-comment tsd-typography"><p>Foreign keys can refer to another schema</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L13">classes/sql/SQLDialect.ts:13</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L13">classes/sql/SQLDialect.ts:13</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="exactconflict"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>exact<wbr/>Conflict</span><a href="#exactconflict" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">exactConflict</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
@@ -69,49 +69,49 @@ queries.</p>
 The row is checked afterwards.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L63">classes/sql/SQLDialect.ts:63</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L63">classes/sql/SQLDialect.ts:63</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="forwardreferences"><code class="tsd-tag">Readonly</code><span>forward<wbr/>References</span><a href="#forwardreferences" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">forwardReferences</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p><code>CREATE TABLE</code> can refer to a table that does not exist yet</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L16">classes/sql/SQLDialect.ts:16</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L16">classes/sql/SQLDialect.ts:16</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="inlineindexes"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>inline<wbr/>Indexes</span><a href="#inlineindexes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">inlineIndexes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>Create indexes together with their table</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L40">classes/sql/SQLDialect.ts:40</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L40">classes/sql/SQLDialect.ts:40</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="name"><code class="tsd-tag">Readonly</code><span>name</span><a href="#name" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>For example <code>postgres</code> or <code>sqlite</code>, also the key in <code>dbType</code> of a column</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L10">classes/sql/SQLDialect.ts:10</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L10">classes/sql/SQLDialect.ts:10</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="restrictisdefault"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>restrict<wbr/>Is<wbr/>Default</span><a href="#restrictisdefault" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">restrictIsDefault</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p><code>ON DELETE RESTRICT</code> cannot be told from a foreign key without a rule</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L66">classes/sql/SQLDialect.ts:66</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L66">classes/sql/SQLDialect.ts:66</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="serialindex"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>serial<wbr/>Index</span><a href="#serialindex" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">serialIndex</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>A <code>serial</code> column needs an index</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L43">classes/sql/SQLDialect.ts:43</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L43">classes/sql/SQLDialect.ts:43</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="tableoptions"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>table<wbr/>Options</span><a href="#tableoptions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">tableOptions</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>Added to the end of <code>CREATE TABLE</code></p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L46">classes/sql/SQLDialect.ts:46</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L46">classes/sql/SQLDialect.ts:46</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="transactionalddl"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>transactional<wbr/>DDL</span><a href="#transactionalddl" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">transactionalDDL</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
@@ -119,14 +119,14 @@ The row is checked afterwards.</p>
 continues with the next start instead of being undone.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L37">classes/sql/SQLDialect.ts:37</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L37">classes/sql/SQLDialect.ts:37</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="updatereturning"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code><span>update<wbr/>Returning</span><a href="#updatereturning" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">updateReturning</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>False if <code>UPDATE</code> does not know <code>RETURNING</code></p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L49">classes/sql/SQLDialect.ts:49</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L49">classes/sql/SQLDialect.ts:49</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -145,7 +145,7 @@ continues with the next start instead of being undone.</p>
 <li><span><span class="tsd-kind-parameter">columns</span>: <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L103">classes/sql/SQLDialect.ts:103</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L103">classes/sql/SQLDialect.ts:103</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="dropindex"><span>drop<wbr/>Index</span><a href="#dropindex" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -160,7 +160,7 @@ continues with the next start instead of being undone.</p>
 <li><span><span class="tsd-kind-parameter">name</span>: <span class="tsd-signature-type">string</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L110">classes/sql/SQLDialect.ts:110</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L110">classes/sql/SQLDialect.ts:110</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="fromdb"><span>from<wbr/>Db</span><a href="#fromdb" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -176,7 +176,7 @@ continues with the next start instead of being undone.</p>
 <li><span><span class="tsd-kind-parameter">value</span>: <span class="tsd-signature-type">unknown</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">unknown</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L75">classes/sql/SQLDialect.ts:75</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L75">classes/sql/SQLDialect.ts:75</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="isdeadlock"><code class="tsd-tag">Optional</code><span>is<wbr/>Deadlock</span><a href="#isdeadlock" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -191,7 +191,7 @@ continues with the next start instead of being undone.</p>
 <li><span><span class="tsd-kind-parameter">error</span>: <span class="tsd-signature-type">unknown</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L69">classes/sql/SQLDialect.ts:69</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L69">classes/sql/SQLDialect.ts:69</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="nextserial"><span>next<wbr/>Serial</span><a href="#nextserial" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -208,7 +208,7 @@ by itself.</p>
 <li><span><span class="tsd-kind-parameter">column</span>: <span class="tsd-signature-type">string</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L84">classes/sql/SQLDialect.ts:84</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L84">classes/sql/SQLDialect.ts:84</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="onconflict"><code class="tsd-tag">Optional</code><span>on<wbr/>Conflict</span><a href="#onconflict" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -229,7 +229,7 @@ by itself.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L57">classes/sql/SQLDialect.ts:57</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L57">classes/sql/SQLDialect.ts:57</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="oneof"><span>one<wbr/>Of</span><a href="#oneof" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -250,7 +250,7 @@ by itself.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L91">classes/sql/SQLDialect.ts:91</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L91">classes/sql/SQLDialect.ts:91</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="placeholder"><span>placeholder</span><a href="#placeholder" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -267,7 +267,7 @@ by itself.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L22">classes/sql/SQLDialect.ts:22</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L22">classes/sql/SQLDialect.ts:22</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="quote"><code class="tsd-tag">Optional</code><span>quote</span><a href="#quote" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -282,7 +282,7 @@ by itself.</p>
 <li><span><span class="tsd-kind-parameter">column</span>: <span class="tsd-signature-type">string</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L25">classes/sql/SQLDialect.ts:25</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L25">classes/sql/SQLDialect.ts:25</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="range"><span>range</span><a href="#range" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -298,7 +298,7 @@ by itself.</p>
 <li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">offset</span>: <span class="tsd-signature-type">number</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L101">classes/sql/SQLDialect.ts:101</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L101">classes/sql/SQLDialect.ts:101</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="sortby"><span>sort<wbr/>By</span><a href="#sortby" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -315,7 +315,7 @@ by itself.</p>
 <li><span><span class="tsd-kind-parameter">canBeNull</span>: <span class="tsd-signature-type">boolean</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L98">classes/sql/SQLDialect.ts:98</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L98">classes/sql/SQLDialect.ts:98</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="todb"><span>to<wbr/>Db</span><a href="#todb" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -331,7 +331,7 @@ by itself.</p>
 <li><span><span class="tsd-kind-parameter">value</span>: <span class="tsd-signature-type">unknown</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">unknown</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L72">classes/sql/SQLDialect.ts:72</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L72">classes/sql/SQLDialect.ts:72</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="toparam"><span>to<wbr/>Param</span><a href="#toparam" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -346,7 +346,7 @@ by itself.</p>
 <li><span><span class="tsd-kind-parameter">value</span>: <span class="tsd-signature-type">unknown</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">unknown</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L78">classes/sql/SQLDialect.ts:78</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L78">classes/sql/SQLDialect.ts:78</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="type"><span>type</span><a href="#type" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -364,7 +364,7 @@ by itself.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">string</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/GrandlineX/core/blob/2fb960a33d2669cbb977a92b1262d08a492bb6e4/src/classes/sql/SQLDialect.ts#L31">classes/sql/SQLDialect.ts:31</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/GrandlineX/core/blob/cb91b27993fa1e6fa82d3dd7e594149bf950e849/src/classes/sql/SQLDialect.ts#L31">classes/sql/SQLDialect.ts:31</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
