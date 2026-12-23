@@ -13,5 +13,3 @@ include:
     file: '/deploy/npm-gitlab-deploy.yml'
   - project: 'grandlinex/templates'
     file: '/test/sast.yml'
-  - project: 'grandlinex/templates'
-    file: '/update/update-glx.yml'
