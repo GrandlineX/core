@@ -8,6 +8,7 @@ import {
   CoreEntity,
   type CoreEntityWrapper,
   CoreKernelModule,
+  CoreSQLCon,
   Entity,
 } from '../../classes';
 import type { ICoreKernel, ICoreKernelModule } from '../../lib';
@@ -42,6 +43,9 @@ export interface TransactionTestOptions {
     module: ICoreKernelModule<any, any, any, any, any>,
     version: string,
   ) => CoreDBCon<any, any>;
+
+  /** Version 3 supported this database */
+  hasVersion3?: boolean;
 
   /** Remove the data of a connection that is still open */
   cleanUp?: (db: CoreDBCon<any, any>) => Promise<void>;
@@ -319,8 +323,14 @@ export default function testTransaction(options: TransactionTestOptions) {
       }
 
       async perform() {
-        await this.getDb().runScripts({
-          exec: `CREATE TABLE ${this.table('extra')} (id INT);`,
+        const db = this.getDb();
+        // The table stays if the database cannot undo its creation
+        const ifMissing =
+          db instanceof CoreSQLCon && db.dialect.transactionalDDL === false
+            ? 'IF NOT EXISTS '
+            : '';
+        await db.runScripts({
+          exec: `CREATE TABLE ${ifMissing}${this.table('extra')} (id INT);`,
           param: [],
         });
         return this.result();
@@ -361,6 +371,44 @@ export default function testTransaction(options: TransactionTestOptions) {
       );
       expect(await db.getCurrenDBVersion()).toBe('0');
       expect(await update(name, true, async () => true)).toBe('1');
+      await close(db);
+    });
+
+    test('a part with a name runs once', async () => {
+      const { name, db } = await create();
+      const part = vi.fn();
+      class Parts extends CoreDBUpdate<CoreDBCon<any, any>> {
+        private readonly result: boolean;
+
+        constructor(con: CoreDBCon<any, any>, result: boolean) {
+          super('0', '1', con);
+          this.result = result;
+          // As if the database had saved the first part
+          this.useTransaction = false;
+        }
+
+        async perform() {
+          await this.once('part', async () => {
+            await this.getDb().setConfig(`part-${part.mock.calls.length}`, 'x');
+            part();
+          });
+          return this.result;
+        }
+      }
+      const start = async (result: boolean) => {
+        const { db: next } = build(name, '1');
+        next.setUpdateChain(new Parts(next, result));
+        try {
+          await next.start();
+        } finally {
+          await next.disconnect();
+        }
+      };
+      await expect(start(false)).rejects.toThrow('failed');
+      await start(true);
+      expect(part).toHaveBeenCalledTimes(1);
+      expect(await db.configExist('part-0')).toBe(true);
+      expect(await db.configExist('update:0:1:part')).toBe(false);
       await close(db);
     });
 

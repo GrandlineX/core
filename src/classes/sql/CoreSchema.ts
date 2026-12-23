@@ -1,14 +1,17 @@
 import { XUtil } from '../../utils';
 import { type ColumnProps, getColumnMeta, type IEntity } from '../annotation';
+import { columnName } from './names';
 import type { SQLDialect, SQLSchemaDriver } from './SQLDialect';
 import CoreEntityWrapper from '../CoreEntityWrapper';
 import { SQLName, sqlQuery } from './sqlQuery';
 import {
   constraintName,
+  type ColumnState,
   createTableSQL,
   describeColumns,
   describeEntity,
   type ForeignKeyState,
+  getKeyFields,
   type Relation,
   sameColumns,
   sameColumnSet,
@@ -94,8 +97,10 @@ export class CoreSchema {
   /**
    * Create the tables of all entities, or of one and those it refers to. Tables that
    * exist stay as they are.
+   * @param repair add missing foreign keys to tables that exist, after a creation that
+   * was not finished
    */
-  async createTables(className?: string): Promise<void> {
+  async createTables(className?: string, repair = false): Promise<void> {
     const known = this.describeAll();
     const existing = await this.con.schemaDriver.inspect([...known.keys()]);
     const order: TableState[] = [];
@@ -141,6 +146,18 @@ export class CoreSchema {
         later.push([now, missing]);
       }
     }
+    if (repair) {
+      existing.forEach((table, name) => {
+        const missing = known
+          .get(name)!
+          .foreignKeys.filter(
+            (el) => !table.foreignKeys.some((key) => this.sameKey(key, el)),
+          );
+        if (missing.length > 0) {
+          later.push([table, missing]);
+        }
+      });
+    }
     for (const [table, missing] of later) {
       await this.con.schemaDriver.change(table, {
         ...table,
@@ -153,9 +170,12 @@ export class CoreSchema {
   async createTable(table: TableState): Promise<void> {
     const { dialect, schemaName } = this.con;
     await this.run(createTableSQL(dialect, schemaName, table));
+    if (dialect.inlineIndexes) {
+      return;
+    }
     for (const { name, columns } of table.indexes) {
       await this.run(
-        dialect.createIndex(schemaName, table.name, name, columns),
+        dialect.createIndex(schemaName, table.name, name, this.names(columns)),
       );
     }
   }
@@ -187,7 +207,8 @@ export class CoreSchema {
     options: ColumnOptions = {},
   ): Promise<void> {
     const before = await this.load(className);
-    if (before.columns.some((el) => sameName(el.name, field))) {
+    const exists = before.columns.some((el) => sameName(el.name, field));
+    if (exists && this.con.dialect.transactionalDDL !== false) {
       return;
     }
     const { props, state: target } = this.describeColumn(
@@ -197,15 +218,26 @@ export class CoreSchema {
     );
     const [column] = target.columns;
     const table = this.tableName(className);
-    const { schemaName, dialect, schemaDriver } = this.con;
-    if (props.dataType === 'serial') {
+    const { schemaDriver } = this.con;
+    if (exists) {
+      // A former try may have stopped in the middle
+      if (props.dataType !== 'serial') {
+        await this.alterColumn(className, field, options);
+      }
+      if (target.unique.length > 0) {
+        await this.addUnique(className, field);
+      }
+      if (target.foreignKeys.length > 0) {
+        await this.addForeignKey(className, field, options.column);
+      }
+    } else if (props.dataType === 'serial') {
       await schemaDriver.fillSerial(before.name, field);
       if (props.unique) {
         await this.addUnique(className, field);
       }
     } else {
       await this.run(
-        `ALTER TABLE ${table} ADD COLUMN ${field} ${column.type};`,
+        `ALTER TABLE ${table} ADD COLUMN ${this.name(field)} ${column.type};`,
       );
       await this.fill(className, field, props, options);
       const added = {
@@ -222,10 +254,8 @@ export class CoreSchema {
         foreignKeys: [...before.foreignKeys, ...target.foreignKeys],
       });
     }
-    for (const { name, columns } of target.indexes) {
-      await this.run(
-        dialect.createIndex(schemaName, before.name, name, columns),
-      );
+    for (const { columns } of target.indexes) {
+      await this.addIndex(className, columns);
     }
   }
 
@@ -247,7 +277,7 @@ export class CoreSchema {
       throw new Error(`Column ${name}.${from} not found`);
     }
     await this.run(
-      `ALTER TABLE ${this.tableName(className)} RENAME COLUMN ${from} TO ${to};`,
+      `ALTER TABLE ${this.tableName(className)} RENAME COLUMN ${this.name(from)} TO ${this.name(to)};`,
     );
   }
 
@@ -301,21 +331,17 @@ export class CoreSchema {
     }
     const uses = ({ columns }: { columns: string[] }) =>
       columns.some((el) => sameName(el, field));
-    for (const { name } of before.indexes.filter(uses)) {
-      await this.dropIndexByName(before.name, name);
-    }
     const free = {
       ...before,
-      indexes: before.indexes.filter((el) => !uses(el)),
       unique: before.unique.filter((el) => !uses(el)),
       foreignKeys: before.foreignKeys.filter((el) => !uses(el)),
     };
-    await this.con.schemaDriver.change(
-      { ...before, indexes: free.indexes },
-      free,
-    );
+    await this.con.schemaDriver.change(before, free);
+    for (const { name } of before.indexes.filter(uses)) {
+      await this.dropIndexByName({ ...free, indexes: before.indexes }, name);
+    }
     await this.run(
-      `ALTER TABLE ${this.tableName(className)} DROP COLUMN ${field};`,
+      `ALTER TABLE ${this.tableName(className)} DROP COLUMN ${this.name(field)};`,
     );
   }
 
@@ -325,12 +351,13 @@ export class CoreSchema {
     if (CoreSchema.hasIndex(table, columns)) {
       return;
     }
+    await this.useAsKey(className, columns);
     await this.run(
       this.con.dialect.createIndex(
         this.con.schemaName,
         table.name,
         constraintName(table.name, columns, 'idx'),
-        columns,
+        this.names(columns),
       ),
     );
   }
@@ -342,16 +369,18 @@ export class CoreSchema {
         !el.unique && !el.special && sameColumns(el.columns, asList(fields)),
     );
     for (const { name } of found) {
-      await this.dropIndexByName(table.name, name);
+      await this.dropIndexByName(table, name);
     }
+    await this.freeKeys(className, asList(fields));
   }
 
   async addUnique(className: string, fields: string | string[]): Promise<void> {
-    const before = await this.load(className);
     const columns = asList(fields);
-    if (CoreSchema.hasUnique(before, columns)) {
+    if (CoreSchema.hasUnique(await this.load(className), columns)) {
       return;
     }
+    await this.useAsKey(className, columns);
+    const before = await this.load(className);
     await this.con.schemaDriver.change(before, {
       ...before,
       unique: [
@@ -372,7 +401,7 @@ export class CoreSchema {
     for (const { name } of before.indexes.filter(
       (el) => el.unique && !el.special && isIt(el),
     )) {
-      await this.dropIndexByName(before.name, name);
+      await this.dropIndexByName(before, name);
     }
     if (before.unique.some(isIt)) {
       const indexes = before.indexes.filter((el) => !(el.unique && isIt(el)));
@@ -385,6 +414,7 @@ export class CoreSchema {
         },
       );
     }
+    await this.freeKeys(className, columns);
   }
 
   /**
@@ -396,7 +426,7 @@ export class CoreSchema {
     field: string,
     column?: ColumnProps,
   ): Promise<void> {
-    const before = await this.load(className);
+    let before = await this.load(className);
     const { state } = this.describeColumn(className, field, column);
     const [key] = state.foreignKeys;
     if (!key) {
@@ -405,6 +435,8 @@ export class CoreSchema {
     if (before.foreignKeys.some((el) => this.sameKey(el, key))) {
       return;
     }
+    await this.useAsKey(className, [field]);
+    before = await this.load(className);
     await this.con.schemaDriver.change(before, {
       ...before,
       foreignKeys: [
@@ -423,6 +455,7 @@ export class CoreSchema {
     );
     if (foreignKeys.length < before.foreignKeys.length) {
       await this.con.schemaDriver.change(before, { ...before, foreignKeys });
+      await this.freeKeys(className, [field]);
     }
   }
 
@@ -587,13 +620,86 @@ export class CoreSchema {
 
   private sameKey(a: ForeignKeyState, b: ForeignKeyState): boolean {
     const schema = (el: ForeignKeyState) => el.schema ?? this.con.schemaName;
+    const rule = ({ onDelete }: ForeignKeyState) =>
+      this.con.dialect.restrictIsDefault && onDelete === 'restrict'
+        ? undefined
+        : onDelete;
     return (
       sameColumns(a.columns, b.columns) &&
       sameColumns(a.references, b.references) &&
       sameName(a.table, b.table) &&
       sameName(schema(a), schema(b)) &&
-      a.onDelete === b.onDelete
+      rule(a) === rule(b)
     );
+  }
+
+  /**
+   * Some databases have a type of its own for text in keys and indexes. Give it to
+   * columns that become part of one.
+   */
+  private async useAsKey(className: string, columns: string[]): Promise<void> {
+    const { dialect } = this.con;
+    const keyType = dialect.type('string', true);
+    if (keyType === dialect.type('string')) {
+      return;
+    }
+    await this.changeTypes(className, (el, text) =>
+      el.type === text && columns.some((column) => sameName(column, el.name))
+        ? keyType
+        : undefined,
+    );
+  }
+
+  /** The opposite of {@link useAsKey}, the type is the one of the class again */
+  private async freeKeys(className: string, columns: string[]): Promise<void> {
+    const { dialect } = this.con;
+    if (dialect.type('string', true) === dialect.type('string')) {
+      return;
+    }
+    const wanted = this.describe(className).columns;
+    const { primaryKey, unique, indexes, foreignKeys } =
+      await this.load(className);
+    const used = [
+      ...primaryKey,
+      ...[...unique, ...indexes, ...foreignKeys].flatMap((el) => el.columns),
+    ];
+    const free = columns.filter(
+      (el) => !used.some((column) => sameName(column, el)),
+    );
+    await this.changeTypes(className, (el) =>
+      free.some((column) => sameName(column, el.name))
+        ? wanted.find(
+            (column) =>
+              sameName(column.name, el.name) &&
+              column.type === dialect.type('string'),
+          )?.type
+        : undefined,
+    );
+  }
+
+  private async changeTypes(
+    className: string,
+    typeOf: (column: ColumnState, text: string) => string | undefined,
+  ): Promise<void> {
+    const before = await this.load(className);
+    const [text] = await this.con.schemaDriver.normalizeTypes([
+      this.con.dialect.type('string'),
+    ]);
+    const columns = before.columns.map((el) => ({
+      ...el,
+      type: typeOf(el, text!) ?? el.type,
+    }));
+    if (columns.some((el, i) => el.type !== before.columns[i]!.type)) {
+      await this.con.schemaDriver.change(before, { ...before, columns });
+    }
+  }
+
+  private name(column: string): string {
+    return columnName(this.con.dialect, column);
+  }
+
+  private names(columns: string[]): string[] {
+    return columns.map((el) => this.name(el));
   }
 
   /** Write a value to rows without one, and check that a needed one is there */
@@ -605,16 +711,17 @@ export class CoreSchema {
   ): Promise<void> {
     const table = this.tableName(className);
     const { dialect } = this.con;
+    const name = this.name(field);
     const value = options.fill !== undefined ? options.fill : props.default;
     if (value !== undefined && value !== null) {
       await this.con.runScripts({
-        exec: `UPDATE ${table} SET ${field} = ${dialect.placeholder(1)} WHERE ${field} IS NULL;`,
+        exec: `UPDATE ${table} SET ${name} = ${dialect.placeholder(1)} WHERE ${name} IS NULL;`,
         param: [dialect.toDb(props, value)],
       });
     }
     if (!props.canBeNull) {
       const { rows } = await this.con.queryScript({
-        exec: `SELECT 1 FROM ${table} WHERE ${field} IS NULL LIMIT 1;`,
+        exec: `SELECT 1 FROM ${table} WHERE ${name} IS NULL LIMIT 1;`,
         param: [],
       });
       if (rows.length > 0) {
@@ -676,6 +783,7 @@ export class CoreSchema {
         table,
         [[field, props]],
         this.resolve,
+        entity ? getKeyFields(entity) : [],
       ),
     };
   }
@@ -686,10 +794,16 @@ export class CoreSchema {
     );
   }
 
-  private async dropIndexByName(table: string, name: string): Promise<void> {
-    await this.run(
-      this.con.dialect.dropIndex(this.con.schemaName, table, name),
-    );
+  private async dropIndexByName(
+    table: TableState,
+    name: string,
+  ): Promise<void> {
+    const { schemaDriver, dialect, schemaName } = this.con;
+    if (schemaDriver.dropIndex) {
+      await schemaDriver.dropIndex(table, name);
+    } else {
+      await this.run(dialect.dropIndex(schemaName, table.name, name));
+    }
   }
 
   private async run(exec: string): Promise<void> {

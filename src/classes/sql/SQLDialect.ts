@@ -21,8 +21,52 @@ export interface SQLDialect {
    */
   placeholder(index: number): string;
 
-  /** Column type of a data type */
-  type(dataType: DataType): string;
+  /** Write the name of a column, needed if words of SQL are not allowed as names */
+  quote?(column: string): string;
+
+  /**
+   * Column type of a data type
+   * @param isKey the column is part of a key, a constraint or an index
+   */
+  type(dataType: DataType, isKey?: boolean): string;
+
+  /**
+   * False if a change of tables ends the transaction. An update that fails then
+   * continues with the next start instead of being undone.
+   */
+  readonly transactionalDDL?: boolean;
+
+  /** Create indexes together with their table */
+  readonly inlineIndexes?: boolean;
+
+  /** A `serial` column needs an index */
+  readonly serialIndex?: boolean;
+
+  /** Added to the end of `CREATE TABLE` */
+  readonly tableOptions?: string;
+
+  /** False if `UPDATE` does not know `RETURNING` */
+  readonly updateReturning?: boolean;
+
+  /**
+   * End of an `INSERT` that changes the existing row instead. By default
+   * `ON CONFLICT … DO UPDATE`.
+   * @param unique columns of the constraint
+   * @param update columns to change, the row has to be returned also without any
+   */
+  onConflict?(unique: string[], update: string[]): string;
+
+  /**
+   * False if {@link onConflict} also applies to other constraints than the wanted one.
+   * The row is checked afterwards.
+   */
+  readonly exactConflict?: boolean;
+
+  /** `ON DELETE RESTRICT` cannot be told from a foreign key without a rule */
+  readonly restrictIsDefault?: boolean;
+
+  /** The database ended a transaction because of others, it can be repeated */
+  isDeadlock?(error: unknown): boolean;
 
   /** Convert the value of a field to a parameter */
   toDb(meta: ColumnProps, value: unknown): unknown;
@@ -81,6 +125,9 @@ export interface SQLSchemaDriver {
 
   /** Rename a table together with its constraints and indexes */
   rename(table: TableState, name: string): Promise<void>;
+
+  /** Delete an index if it needs more than one statement of the dialect */
+  dropIndex?(table: TableState, name: string): Promise<void>;
 
   /** Write types in the same way as {@link inspect}, to compare them */
   normalizeTypes(types: string[]): Promise<string[]>;

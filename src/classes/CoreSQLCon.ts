@@ -29,11 +29,14 @@ import {
   entityToRow,
   getRelation,
   MAX_NAME,
+  onConflict,
   type Relation,
   toSQLName,
   rowToEntity,
   type SQLDialect,
   type SQLSchemaDriver,
+  columnList,
+  columnName,
   CoreSchema,
   describeEntity,
   sameName,
@@ -128,7 +131,10 @@ export default abstract class CoreSQLCon<
     this.register();
     const config = this.prefixed('config');
     const hasTables = async () =>
-      (await this.schemaDriver.inspect([config])).has(config);
+      (await this.schemaDriver.inspect([config])).has(config) &&
+      // Otherwise the creation was not finished
+      (this.dialect.transactionalDDL !== false ||
+        (await this.configExist('dbversion')));
     if (await hasTables()) {
       this.setNew(false);
       return;
@@ -355,23 +361,41 @@ export default abstract class CoreSQLCon<
     this.isEmpty = val;
   }
 
+  protected async createDatabase(init: () => Promise<void>): Promise<void> {
+    if (this.dialect.transactionalDDL !== false) {
+      await super.createDatabase(init);
+      return;
+    }
+    // The version is written at the end, without it the next start continues here
+    const { schemaDriver } = this;
+    const config = this.prefixed('config');
+    if (!(await schemaDriver.inspect([config])).has(config)) {
+      await this.createConfigTable();
+    }
+    await this.getSchema().createTables(undefined, true);
+    await this.transaction(async () => {
+      await init();
+      await this.setConfig('dbversion', this.dbVersion);
+    });
+    this.isEmpty = false;
+  }
+
+  private async createConfigTable(): Promise<void> {
+    const { tableOptions = '' } = this.dialect;
+    await this.runScripts({
+      exec: `CREATE TABLE ${this.tablePath('config')}
+             (
+                 c_key   ${this.dialect.type('string', true)} NOT NULL,
+                 c_value ${this.dialect.type('string')},
+                 PRIMARY KEY (c_key)
+             ) ${tableOptions};`,
+      param: [],
+    });
+  }
+
   protected async createStructure(): Promise<void> {
-    await this.runScripts(
-      {
-        exec: `CREATE TABLE ${this.tablePath('config')}
-               (
-                   c_key   TEXT NOT NULL,
-                   c_value TEXT,
-                   PRIMARY KEY (c_key)
-               );`,
-        param: [],
-      },
-      {
-        exec: `INSERT INTO ${this.tablePath('config')} (c_key, c_value)
-               VALUES (${this.dialect.placeholder(1)}, ${this.dialect.placeholder(2)});`,
-        param: ['dbversion', this.dbVersion],
-      },
-    );
+    await this.createConfigTable();
+    await this.setConfig('dbversion', this.dbVersion);
     this.isEmpty = false;
   }
 
@@ -415,7 +439,7 @@ export default abstract class CoreSQLCon<
     }
     const [keys, values, param] = entityToRow(this.dialect, config, entity);
     const changed = await this.change({
-      exec: `INSERT INTO ${this.tablePath(config.className)}(${keys.join(', ')})
+      exec: `INSERT INTO ${this.tablePath(config.className)}(${this.columns(keys)})
              VALUES (${values.join(', ')});`,
       param,
     });
@@ -571,7 +595,7 @@ export default abstract class CoreSQLCon<
       return `(${values.join(', ')})`;
     });
     const changed = await this.change({
-      exec: `INSERT INTO ${this.tablePath(config.className)}(${keys.join(', ')})
+      exec: `INSERT INTO ${this.tablePath(config.className)}(${this.columns(keys)})
              VALUES ${rows.join(', ')};`,
       param,
     });
@@ -618,22 +642,61 @@ export default abstract class CoreSQLCon<
         !serial.includes(key) &&
         !config.meta.get(key)?.primaryKey,
     );
-    // Without a change the database would not return the row
-    const set = (update.length > 0 ? update : unique).map(
-      (key) => `${String(key)} = excluded.${String(key)}`,
-    );
-    const { rows } = await this.queryScript<any>({
-      exec: `INSERT INTO ${this.tablePath(config.className)}(${keys.join(', ')})
+    const query = {
+      exec: `INSERT INTO ${this.tablePath(config.className)}(${this.columns(keys)})
              VALUES (${values.join(', ')})
-             ON CONFLICT (${unique.join(', ')}) DO UPDATE
-             SET ${set.join(', ')}
+             ${onConflict(this.dialect, unique.map(String), update.map(String))}
              RETURNING *;`,
       param,
-    });
-    if (rows.length !== 1) {
-      throw this.lError('Cant create or update entity');
+    };
+    const run = async () => {
+      const { rows } = await this.queryScript<any>(query);
+      if (rows.length !== 1) {
+        throw this.lError('Cant create or update entity');
+      }
+      return rowToEntity(this.dialect, config, rows[0]);
+    };
+    if (this.dialect.exactConflict !== false) {
+      return run();
     }
-    return rowToEntity(this.dialect, config, rows[0]);
+    const comparable = (value: unknown) =>
+      value instanceof Date ? value.getTime() : value;
+    return this.repeat(() =>
+      this.transaction(async () => {
+        const result = await run();
+        if (
+          unique.some(
+            (key) => comparable(result[key]) !== comparable(entity[key]),
+          )
+        ) {
+          throw this.lError(
+            `Cannot create ${config.className}, another object has the same value in a unique field`,
+          );
+        }
+        return result;
+      }),
+    );
+  }
+
+  /** Repeat a transaction that the database ended because of others */
+  private async repeat<T>(fn: () => Promise<T>, tries = 5): Promise<T> {
+    try {
+      return await fn();
+    } catch (e) {
+      // Within another transaction all of it is lost, only the caller can repeat it
+      if (
+        tries <= 1 ||
+        this.isInTransaction() ||
+        !this.dialect.isDeadlock?.(e)
+      ) {
+        throw e;
+      }
+      return this.repeat(fn, tries - 1);
+    }
+  }
+
+  private columns(keys: PropertyKey[]): string {
+    return columnList(this.dialect, keys.map(String));
   }
 
   async incrementEntity<E extends CoreEntity>(
@@ -642,14 +705,24 @@ export default abstract class CoreSQLCon<
     field: keyof E,
     by: number,
   ): Promise<number | null> {
-    const name = String(field);
+    const name = columnName(this.dialect, String(field));
     const param: unknown[] = [];
     const add = (value: unknown) => this.dialect.placeholder(param.push(value));
-    const { rows } = await this.queryScript<any>({
-      exec: `UPDATE ${this.tablePath(config.className)}
+    const update = `UPDATE ${this.tablePath(config.className)}
              SET ${name} = COALESCE(${name}, 0) + ${add(by)}
-             WHERE e_id = ${add(e_id)}
-             RETURNING ${name};`,
+             WHERE e_id = ${add(e_id)}`;
+    if (this.dialect.updateReturning === false) {
+      // The change locks the row until the end of the transaction
+      return this.repeat(() =>
+        this.transaction(async () => {
+          await this.change({ exec: `${update};`, param });
+          const row = await this.getEntityById(config, e_id);
+          return row ? Number(row[field]) : null;
+        }),
+      );
+    }
+    const { rows } = await this.queryScript<any>({
+      exec: `${update} RETURNING ${name};`,
       param,
     });
     if (rows.length === 0) {
@@ -728,8 +801,7 @@ export default abstract class CoreSQLCon<
     await this.runScripts({
       exec: `INSERT INTO ${this.tablePath('config')} (c_key, c_value)
              VALUES (${this.dialect.placeholder(1)}, ${this.dialect.placeholder(2)})
-             ON CONFLICT (c_key) DO UPDATE
-             SET c_value = excluded.c_value;`,
+             ${onConflict(this.dialect, ['c_key'], ['c_value'])};`,
       param: [key, value],
     });
     return true;
@@ -799,9 +871,9 @@ export default abstract class CoreSQLCon<
     const table = this.tablePath(config.className);
     const { keys, values, param } = this.toNumberedRow(config, entity);
     const { rows } = await this.queryScript<any>({
-      exec: `INSERT INTO ${table}(${keys.join(', ')})
+      exec: `INSERT INTO ${table}(${this.columns(keys)})
              VALUES (${values.join(', ')})
-             RETURNING ${serial.join(', ')};`,
+             RETURNING ${this.columns(serial)};`,
       param,
     });
     if (rows.length !== 1) {

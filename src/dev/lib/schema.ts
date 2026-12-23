@@ -7,9 +7,12 @@ import {
   CoreDBUpdate,
   CoreEntity,
   type CoreEntityWrapper,
+  columnName,
   CoreKernelModule,
+  CoreSQLCon,
   Entity,
   Index,
+  SQLName,
   Unique,
 } from '../../classes';
 import type { ICoreKernel } from '../../lib';
@@ -319,6 +322,10 @@ export default function testSchema(options: TransactionTestOptions) {
     }
   };
 
+  /** A word of SQL needs quotes in some databases */
+  const column = (db: CoreDBCon<any, any>, name: string) =>
+    new SQLName(columnName((db as any).dialect, name));
+
   const get = <E extends CoreEntity>(
     db: CoreDBCon<any, any>,
     name: string,
@@ -462,7 +469,7 @@ export default function testSchema(options: TransactionTestOptions) {
         const schema = db.getSchema();
         const table = schema.tableName('AllValues');
         const rows = await schema.sql`
-          INSERT INTO ${table} (e_id, long, counter)
+          INSERT INTO ${table} (e_id, ${column(db, 'long')}, counter)
           VALUES (${'x'}, ${5}, ${1}) RETURNING e_id;`;
         expect(rows).toEqual([{ e_id: 'x' }]);
         expect(
@@ -476,7 +483,7 @@ export default function testSchema(options: TransactionTestOptions) {
       await withDb(db, async () => {
         const schema = db.getSchema();
         await schema.sql`
-          INSERT INTO ${schema.tableName('AllValues')} (e_id, long, counter)
+          INSERT INTO ${schema.tableName('AllValues')} (e_id, ${column(db, 'long')}, counter)
           VALUES (${'x'}, 9007199254740993, ${1});`;
         await expect(
           get<AllValues>(db, 'AllValues').getObjById('x'),
@@ -643,7 +650,7 @@ export default function testSchema(options: TransactionTestOptions) {
       });
     });
 
-    test('rows without a value stop the update, nothing is changed', async () => {
+    test('rows without a value stop the update, it can be repeated', async () => {
       await createOld('fill');
       class Bad extends CoreDBUpdate<any> {
         constructor(db: any) {
@@ -660,6 +667,33 @@ export default function testSchema(options: TransactionTestOptions) {
       bad.setUpdateChain(new Bad(bad));
       await expect(bad.start()).rejects.toThrow('Set "fill"');
       await bad.disconnect();
+
+      if (bad instanceof CoreSQLCon && bad.dialect.transactionalDDL === false) {
+        // Changes of tables stay, the next try continues with them
+        class Good extends CoreDBUpdate<any> {
+          constructor(db: any) {
+            super('0', '1', db);
+          }
+
+          async perform(): Promise<boolean> {
+            await this.renameTable('ShopItem', 'ShopGoods');
+            await this.addColumn('ShopGoods', 'created', { fill: new Date() });
+            return true;
+          }
+        }
+        const good = build('fill', newShop(), '1');
+        good.setUpdateChain(new Good(good));
+        await withDb(good, async () => {
+          expect(await good.getCurrenDBVersion()).toBe('1');
+          const { rows } = await good.queryScript<any>({
+            exec: `SELECT created FROM ${good.getSchema().tableName('ShopGoods')};`,
+            param: [],
+          });
+          expect(rows).toHaveLength(2);
+          rows.forEach((el) => expect(el.created).toBeInstanceOf(Date));
+        });
+        return;
+      }
 
       const old = build('fill', [new OwnerOld(), new ItemOld(), new Trash()]);
       await withDb(old, async () => {
@@ -843,33 +877,36 @@ export default function testSchema(options: TransactionTestOptions) {
       });
     });
 
-    test('tables of version 3 have no differences', async () => {
-      const db = build('three', [new Version3(), new OwnerOld()]);
-      await withDb(db, async () => {
-        const schema = db.getSchema();
-        const table = schema.tableName('VersionThree');
-        const owner = schema.tableName('ShopOwner');
-        await schema.dropTable('VersionThree');
-        await db.runScripts({
-          exec: `CREATE TABLE ${table} (
+    test.skipIf(options.hasVersion3 === false)(
+      'tables of version 3 have no differences',
+      async () => {
+        const db = build('three', [new Version3(), new OwnerOld()]);
+        await withDb(db, async () => {
+          const schema = db.getSchema();
+          const table = schema.tableName('VersionThree');
+          const owner = schema.tableName('ShopOwner');
+          await schema.dropTable('VersionThree');
+          await db.runScripts({
+            exec: `CREATE TABLE ${table} (
             e_id TEXT NOT NULL PRIMARY KEY,
             owner TEXT REFERENCES ${db.schemaName === 'main' ? `${owner}`.replace('main.', '') : owner}(e_id) NOT NULL,
             code TEXT NOT NULL UNIQUE,
             big BIGINT,
             createdAt TIMESTAMP NOT NULL
           );`,
-          param: [],
+            param: [],
+          });
+          expect(await schema.compare()).toEqual([]);
+          // And they can be changed like new ones
+          await schema.dropUnique('VersionThree', 'code');
+          await schema.dropForeignKey('VersionThree', 'owner');
+          expect(await schema.compare()).toHaveLength(2);
+          await schema.addUnique('VersionThree', 'code');
+          await schema.addForeignKey('VersionThree', 'owner');
+          expect(await schema.compare()).toEqual([]);
         });
-        expect(await schema.compare()).toEqual([]);
-        // And they can be changed like new ones
-        await schema.dropUnique('VersionThree', 'code');
-        await schema.dropForeignKey('VersionThree', 'owner');
-        expect(await schema.compare()).toHaveLength(2);
-        await schema.addUnique('VersionThree', 'code');
-        await schema.addForeignKey('VersionThree', 'owner');
-        expect(await schema.compare()).toEqual([]);
-      });
-    });
+      },
+    );
 
     test('a new database has no differences', async () => {
       const db = build('quiet', [

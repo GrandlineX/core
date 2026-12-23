@@ -33,6 +33,8 @@ export default abstract class CoreDBUpdate<
 
   private readonly db: D;
 
+  private readonly parts = new Set<string>();
+
   private nextUpdate: CoreDBUpdate<D> | null;
 
   protected constructor(srcVersion: string, tarVersion: string, db: D) {
@@ -61,6 +63,29 @@ export default abstract class CoreDBUpdate<
       );
     }
     await this.db.setConfig('dbversion', this.tarVersion);
+    for (const part of this.parts) {
+      await this.db.removeConfig(part);
+    }
+  }
+
+  /**
+   * Run a part of the update that must not run twice, such as a change of values.
+   *
+   * Most databases undo a failed update as a whole. MariaDB cannot undo changes of
+   * tables, there a failed update runs again from its beginning. The functions of this
+   * class skip what is done already, and so do parts with a name.
+   * @param name unique within this update
+   */
+  protected async once(name: string, fn: () => Promise<void>): Promise<void> {
+    const key = `update:${this.srcVersion}:${this.tarVersion}:${name}`;
+    this.parts.add(key);
+    if (await this.db.configExist(key)) {
+      return;
+    }
+    await this.db.transaction(async () => {
+      await fn();
+      await this.db.setConfig(key, 'done');
+    });
   }
 
   abstract perform(): Promise<boolean>;

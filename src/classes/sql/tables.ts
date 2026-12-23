@@ -8,7 +8,7 @@ import {
   type IEntity,
   type OnDelete,
 } from '../annotation';
-import { MAX_NAME } from './names';
+import { columnList, columnName, MAX_NAME } from './names';
 import type { SQLDialect } from './SQLDialect';
 
 export interface ColumnState {
@@ -135,20 +135,34 @@ export function getRelation(props: ColumnProps): Relation | null {
   return null;
 }
 
-function getType(dialect: SQLDialect, props: ColumnProps): string {
+function getType(
+  dialect: SQLDialect,
+  props: ColumnProps,
+  isKey: boolean,
+): string {
   const own =
     typeof props.dbType === 'object'
       ? props.dbType[dialect.name]
       : props.dbType;
-  return own ?? dialect.type(props.dataType);
+  return own ?? dialect.type(props.dataType, isKey);
 }
 
-/** Describe columns with everything that belongs to a single one of them */
+/** Fields that are part of a constraint or an index of the class */
+export function getKeyFields(entity: IEntity): string[] {
+  const { unique, indexes } = getEntityConstraints(entity);
+  return [...unique, ...indexes].flat();
+}
+
+/**
+ * Describe columns with everything that belongs to a single one of them
+ * @param keys columns that are also part of other constraints or indexes
+ */
 export function describeColumns(
   dialect: SQLDialect,
   table: string,
   columns: [string, ColumnProps][],
   resolve: (props: ColumnProps) => Relation | null = getRelation,
+  keys: string[] = [],
 ): TableState {
   const state: TableState = {
     name: table,
@@ -160,9 +174,19 @@ export function describeColumns(
     checks: [],
   };
   columns.forEach(([name, props]) => {
+    const needsIndex = !!dialect.serialIndex && props.dataType === 'serial';
+    // Without an index the database reads the whole table for every delete
+    const index = needsIndex || (props.index ?? !!props.references);
+    const isKey =
+      index ||
+      !!props.primaryKey ||
+      !!props.unique ||
+      !!props.references ||
+      !!props.foreignKey ||
+      keys.includes(name);
     state.columns.push({
       name,
-      type: getType(dialect, props),
+      type: getType(dialect, props, isKey),
       nullable: !!props.canBeNull && !props.primaryKey,
       default:
         props.default === undefined
@@ -188,8 +212,6 @@ export function describeColumns(
         onDelete: props.onDelete,
       });
     }
-    // Without an index the database reads the whole table for every delete
-    const index = props.index ?? !!props.references;
     if (index && !props.primaryKey && !props.unique) {
       state.indexes.push({
         name: constraintName(table, [name], 'idx'),
@@ -224,7 +246,13 @@ export function describeEntity(
       }
     },
   );
-  const state = describeColumns(dialect, table, columns, resolve);
+  const state = describeColumns(
+    dialect,
+    table,
+    columns,
+    resolve,
+    getKeyFields(entity),
+  );
   const { unique, indexes, checks } = getEntityConstraints(entity);
   unique.forEach((el) => {
     if (!state.unique.some((other) => sameColumnSet(other.columns, el))) {
@@ -257,9 +285,9 @@ const deleteRules: Record<OnDelete, string> = {
   'set null': 'SET NULL',
 };
 
-export function columnSQL(column: ColumnState): string {
+export function columnSQL(dialect: SQLDialect, column: ColumnState): string {
   return [
-    column.name,
+    columnName(dialect, column.name),
     column.type,
     column.default !== undefined ? `DEFAULT ${column.default}` : '',
     column.nullable ? '' : 'NOT NULL',
@@ -268,8 +296,11 @@ export function columnSQL(column: ColumnState): string {
     .join(' ');
 }
 
-export function uniqueSQL({ name, columns }: UniqueState): string {
-  return `CONSTRAINT ${name} UNIQUE (${columns.join(', ')})`;
+export function uniqueSQL(
+  dialect: SQLDialect,
+  { name, columns }: UniqueState,
+): string {
+  return `CONSTRAINT ${name} UNIQUE (${columnList(dialect, columns)})`;
 }
 
 export function checkSQL({ name, expression }: CheckState): string {
@@ -285,10 +316,10 @@ export function foreignKeySQL(
     ? `${key.schema ?? schema}.${key.table}`
     : key.table;
   const rule = key.onDelete ? ` ON DELETE ${deleteRules[key.onDelete]}` : '';
-  return `CONSTRAINT ${key.name} FOREIGN KEY (${key.columns.join(', ')}) REFERENCES ${target} (${key.references.join(', ')})${rule}`;
+  return `CONSTRAINT ${key.name} FOREIGN KEY (${columnList(dialect, key.columns)}) REFERENCES ${target} (${columnList(dialect, key.references)})${rule}`;
 }
 
-/** `CREATE TABLE` with all constraints, without the indexes */
+/** `CREATE TABLE` with all constraints, and the indexes if the database allows it */
 export function createTableSQL(
   dialect: SQLDialect,
   schema: string,
@@ -296,15 +327,21 @@ export function createTableSQL(
   name = table.name,
 ): string {
   const parts = [
-    ...table.columns.map(columnSQL),
+    ...table.columns.map((el) => columnSQL(dialect, el)),
     ...(table.primaryKey.length > 0
       ? [
-          `CONSTRAINT ${constraintName(table.name, [], 'pkey')} PRIMARY KEY (${table.primaryKey.join(', ')})`,
+          `CONSTRAINT ${constraintName(table.name, [], 'pkey')} PRIMARY KEY (${columnList(dialect, table.primaryKey)})`,
         ]
       : []),
-    ...table.unique.map(uniqueSQL),
+    ...table.unique.map((el) => uniqueSQL(dialect, el)),
     ...table.checks.map(checkSQL),
     ...table.foreignKeys.map((el) => foreignKeySQL(dialect, schema, el)),
+    ...(dialect.inlineIndexes
+      ? table.indexes.map(
+          (el) => `INDEX ${el.name} (${columnList(dialect, el.columns)})`,
+        )
+      : []),
   ];
-  return `CREATE TABLE ${schema}.${name} (\n  ${parts.join(',\n  ')}\n);`;
+  const options = dialect.tableOptions ? ` ${dialect.tableOptions}` : '';
+  return `CREATE TABLE ${schema}.${name} (\n  ${parts.join(',\n  ')}\n)${options};`;
 }

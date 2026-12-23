@@ -14,6 +14,8 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - `@Unique`, `@Index` and `@Check` for constraints and indexes of an entity
 - `@Column` accepts `references`, `onDelete`, `default`, `index` and `dbType`, a type of the database such as `SMALLINT`
 - `CoreDBUpdate` has functions to create, change and delete tables, columns, indexes and constraints, and `sql` for queries of your own. They work with every SQL database
+- `once(name, fn)` in `CoreDBUpdate`: a part that does not run twice if an update is repeated. Only needed for databases that cannot undo changes of tables, such as MariaDB
+- `SQLDialect` covers databases like MariaDB: quoted names, own types for keys, table options, `INSERT` that changes the existing row, no `UPDATE … RETURNING` and changes of tables that end a transaction
 - Settings `DB_SCHEMA`, the name of the schema, and `DB_MOVE_TO_PREFIX`, which moves tables of version 3
 - Entities can refer to entities of other modules
 - `query()` of an entity: joins, also with entities of other modules, conditions, groups, `distinct`, pages and a choice of fields, checked by TypeScript

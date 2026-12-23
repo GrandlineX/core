@@ -1,5 +1,6 @@
 import type CoreEntityWrapper from '../CoreEntityWrapper';
 import { type QuerySpec, resolveQuery, type ResultColumn } from '../query';
+import { columnName } from './names';
 import { buildConditions, type SearchScope } from './queries';
 import type { SQLDialect } from './SQLDialect';
 
@@ -18,7 +19,7 @@ export default function buildSelect(
   const alias = (name: string) => `q_${name}`;
   const path = (name: string) => {
     const el = field(name);
-    return `${alias(el.alias)}.${el.key}`;
+    return `${alias(el.alias)}.${columnName(dialect, el.key)}`;
   };
   const source = (el: { alias: string; wrapper: CoreEntityWrapper<any> }) =>
     `${tableOf(el.wrapper)} AS ${alias(el.alias)}`;

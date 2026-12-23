@@ -13,6 +13,7 @@ import type {
 } from '../annotation';
 import type CoreEntityWrapper from '../CoreEntityWrapper';
 import { getAlternatives, SubQuery } from '../query';
+import { columnName } from './names';
 import type { SQLDialect } from './SQLDialect';
 
 type AddValue = (value: unknown) => string;
@@ -132,7 +133,7 @@ export function buildConditions(
     const config = { className: wrapper.getTableName(), meta: wrapper.propMap };
     const source: SearchScope = {
       field: (key) => ({
-        column: `${alias}.${key}`,
+        column: `${alias}.${columnName(dialect, key)}`,
         meta: getMeta(config, key),
       }),
       tableOf: scope.tableOf,
@@ -192,7 +193,7 @@ export function buildSearch<E extends IEntity>(
     search,
     {
       field: (key) => ({
-        column: source ? `${source.table}.${key}` : key,
+        column: `${source ? `${source.table}.` : ''}${columnName(dialect, key)}`,
         meta: getMeta(config, key as keyof E),
       }),
       tableOf: source?.tableOf,
@@ -217,7 +218,7 @@ export function buildOrder<E extends IEntity>(
     if (upper !== 'ASC' && upper !== 'DESC') {
       throw new Error(`Invalid order: ${direction}`);
     }
-    return dialect.sortBy(String(key), upper, !!canBeNull);
+    return dialect.sortBy(columnName(dialect, String(key)), upper, !!canBeNull);
   });
   return list.length > 0 ? `ORDER BY ${list.join(', ')}` : '';
 }
@@ -243,7 +244,11 @@ export function entityToRow<E extends IEntity>(
     const value = dialect.toDb(meta, (entity as E)[key]);
     const placeholder = dialect.placeholder(param.push(value));
     keys.push(key);
-    values.push(update ? `${String(key)}=${placeholder}` : placeholder);
+    values.push(
+      update
+        ? `${columnName(dialect, String(key))}=${placeholder}`
+        : placeholder,
+    );
   });
   return [keys, values, param];
 }

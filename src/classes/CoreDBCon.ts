@@ -196,12 +196,22 @@ export default abstract class CoreDBCon<
     if (!this.isNew) {
       return;
     }
-    // All or nothing, otherwise the next start takes the database for complete
+    await this.createDatabase(async () => {
+      await this.initNewDB();
+      await this.initNew?.();
+    });
+  }
+
+  /**
+   * Create a new database. All or nothing, otherwise the next start takes it for
+   * complete.
+   * @param init has to run after the tables are created
+   */
+  protected async createDatabase(init: () => Promise<void>): Promise<void> {
     await this.transaction(async () => {
       await this.createStructure();
       await this.createTables();
-      await this.initNewDB();
-      await this.initNew?.();
+      await init();
     });
   }
 
