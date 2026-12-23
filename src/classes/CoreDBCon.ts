@@ -53,6 +53,8 @@ export default abstract class CoreDBCon<
 
   private isNew: boolean;
 
+  private initNew: (() => Promise<void>) | null;
+
   protected constructor(
     dbVersion: string,
     schemaName: string,
@@ -65,6 +67,7 @@ export default abstract class CoreDBCon<
     this.updater = null;
     this.schemaName = schemaName;
     this.isNew = false;
+    this.initNew = null;
     this.cacheEnabled = false;
     this.debug = this.debug.bind(this);
   }
@@ -179,22 +182,62 @@ export default abstract class CoreDBCon<
       this.error('Cant connect to Database');
       process.exit(3);
     }
-    if (await this.canUpdate()) {
-      await this.update();
+    await this.update();
+    if (!this.isNew) {
+      return;
     }
-    if (this.isNew) {
-      const keys = this.wrapperMap.keys();
-      let key = keys.next().value;
-      while (key) {
-        const wrapper = this.wrapperMap.get(key);
-        if (wrapper) {
-          await wrapper.init();
-        }
-        key = keys.next().value;
+    // All or nothing, otherwise the next start takes the database for complete
+    await this.transaction(async () => {
+      await this.createStructure();
+      for (const wrapper of this.wrapperMap.values()) {
+        await wrapper.init();
       }
-
       await this.initNewDB();
-    }
+      await this.initNew?.();
+    });
+  }
+
+  /**
+   * Function that runs after {@link initNewDB} if the database is new
+   */
+  setInitNew(fn: () => Promise<void>): void {
+    this.initNew = fn;
+  }
+
+  /**
+   * Create what a new database needs before its entities, such as the config table
+   */
+  protected async createStructure(): Promise<void> {
+    this.debug('no structure');
+  }
+
+  /**
+   * Run a function in a transaction. All calls within belong to it, also those of the
+   * entity wrappers. An error undoes all changes and is passed on. A transaction
+   * within another one only undoes its own changes.
+   *
+   * {@link getRawDBObject} does not take part in it.
+   *
+   * This base class only runs the function and undoes nothing. {@link CoreSQLCon}
+   * supports transactions.
+   */
+  async transaction<T>(fn: () => Promise<T>): Promise<T> {
+    return fn();
+  }
+
+  /**
+   * True if the current code runs in a transaction
+   */
+  isInTransaction(): boolean {
+    return false;
+  }
+
+  /**
+   * Run a function as soon as the current transaction is over, whether it was saved
+   * or not. Without a transaction it runs right away.
+   */
+  async afterTransaction(fn: () => Promise<void>): Promise<void> {
+    await fn();
   }
 
   abstract disconnect(): Promise<boolean>;

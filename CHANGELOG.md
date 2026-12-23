@@ -7,6 +7,10 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - `on()` returns a function that removes the callback again
 - `CoreLoopService.stopTimeout`: longest time that `stop()` waits for a running loop, 30 seconds by default
 - `registerEntity` of a `CoreDBPrefab` accepts `noCache`, like the one of the connection
+- `transaction()` on database connections: all calls within belong to it, also those of the entities. An error undoes everything
+- `CoreSQLCon`, a base class for SQL databases that only needs a connection and a `SQLDialect`
+- `CoreTransactions`, the transactions of `CoreSQLCon` for connections of your own
+- `TestLib.testTransaction`: tests for the transactions of a database connection
 ### Changed
 - Start of version 4, all GrandLineX packages use the same major and minor version
 - Breaking: an event can have several functions, a second `on()` no longer replaces the first one
@@ -14,6 +18,9 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - Breaking: the start fails if an update step of the database is missing
 - Breaking: the start fails if modules depend on each other in a circle, before it waited forever
 - `stopService` waits until the service has stopped
+- Breaking: an update of the database runs in a transaction together with its new version. `useTransaction = false` turns it off
+- Breaking: a new database is created in one transaction, with all tables, `initNewDB` and `initPrefabDB`
+- Breaking: `IDataBase` has the function `transaction`
 ### Fixed
 - An error in `loop()` of a `CoreLoopService` no longer ends the process, it is logged and the next run is planned
 - `CoreLoopService.stop()` no longer waits forever if `loop()` did not call `next()`
@@ -22,6 +29,7 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - `CoreCryptoClient.clientFromPW()` returns a client instead of always throwing an error
 - The entity cache also works if the cache is set after the entities are registered, and the core module caches its keys
 - `InMemDB` sorts by all fields of `order` and compares dates in a search
+- A start that failed while creating the database no longer leaves an incomplete one behind that the next start takes for complete
 - `XUtil.getTimeStamp()`, and with it the log, showed one minute too many
 
 ## [3.0.0] - 2026-08-22

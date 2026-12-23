@@ -8,6 +8,7 @@ import testUtils from './util';
 import testType from './type';
 import testService from './service';
 import testLogger from './logger';
+import testTransaction from './transaction';
 
 const TestLib = {
   testCore,
@@ -20,6 +21,7 @@ const TestLib = {
   testUtils,
   testType,
   testLogger,
+  testTransaction,
 };
 
 export default TestLib;

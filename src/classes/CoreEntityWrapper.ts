@@ -52,9 +52,11 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
   /**
    * The entity cache, or null if this entity is not cached. It is read on every
    * access, so the module may get its cache after the database.
+   *
+   * Always null in a transaction: its changes are not valid for others yet.
    */
   get cache(): ICoreCache | null {
-    return this.ownCache === undefined ? this.getCache() : this.ownCache;
+    return this.e_con.isInTransaction?.() ? null : this.findCache();
   }
 
   set cache(cache: ICoreCache | null) {
@@ -86,7 +88,7 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     args: EUpDateProperties<E>,
   ): Promise<boolean> {
     this.validateUpdate(args);
-    await this.cache?.deleteE(this.className, e_id);
+    await this.dropFromCache([e_id]);
 
     return this.e_con.updateEntity<E>(
       {
@@ -103,9 +105,7 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     args: EUpDateProperties<E>,
   ): Promise<boolean> {
     this.validateUpdate(args);
-    for (const id of e_id) {
-      await this.cache?.deleteE(this.className, id);
-    }
+    await this.dropFromCache(e_id);
 
     return this.e_con.updateBulkEntity<E>(
       {
@@ -221,14 +221,12 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
   }
 
   async delete(e_id: string): Promise<boolean> {
-    await this.cache?.deleteE(this.className, e_id);
+    await this.dropFromCache([e_id]);
     return this.e_con.deleteEntityById(this.className, e_id);
   }
 
   async deleteBulk(e_id: string[]): Promise<boolean> {
-    for (const id of e_id) {
-      await this.cache?.deleteE(this.className, id);
-    }
+    await this.dropFromCache(e_id);
     return this.e_con.deleteEntityBulkById(this.className, e_id);
   }
 
@@ -238,6 +236,28 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
 
   getPropMap(): ColumnPropMap<E> {
     return this.propMap;
+  }
+
+  private findCache(): ICoreCache | null {
+    return this.ownCache === undefined ? this.getCache() : this.ownCache;
+  }
+
+  /** In a transaction the cache keeps the old state until it is over. */
+  private async dropFromCache(e_id: string[]): Promise<void> {
+    const cache = this.findCache();
+    if (!cache) {
+      return;
+    }
+    const drop = async () => {
+      for (const id of e_id) {
+        await cache.deleteE(this.className, id);
+      }
+    };
+    if (this.e_con.isInTransaction?.() && this.e_con.afterTransaction) {
+      await this.e_con.afterTransaction(drop);
+    } else {
+      await drop();
+    }
   }
 
   private validateUpdate(args: EUpDateProperties<E>) {

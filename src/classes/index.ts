@@ -3,6 +3,7 @@ import CoreBridge from './CoreBridge';
 import CoreCache from './CoreCache';
 import CoreClient from './CoreClient';
 import CoreDBCon from './CoreDBCon';
+import CoreSQLCon from './CoreSQLCon';
 import CoreDBPrefab from './CoreDBPrefab';
 import CoreElement from './CoreElement';
 import CoreEntity from './CoreEntity';
@@ -34,6 +35,7 @@ export {
   CoreBridge,
   CoreBundleModule,
   CoreDBCon,
+  CoreSQLCon,
   CoreLogger,
   CoreLogChannel,
   CoreEntity,
@@ -50,4 +52,5 @@ export type { CachedData };
 
 export * from './annotation';
 export * from './CoreSemaphor';
+export * from './sql';
 export * from './annotation/MetaExtend';

@@ -22,6 +22,13 @@ export default abstract class CoreDBUpdate<
 
   tarVersion: string;
 
+  /**
+   * Run this step in a transaction, so that its changes and the new version are saved
+   * together or not at all. Turn it off for statements that do not allow it, such as
+   * `CREATE INDEX CONCURRENTLY`.
+   */
+  protected useTransaction = true;
+
   private readonly db: D;
 
   private nextUpdate: CoreDBUpdate<D> | null;
@@ -34,20 +41,24 @@ export default abstract class CoreDBUpdate<
   }
 
   async update(): Promise<boolean> {
-    const perf = await this.perform();
-    if (perf) {
-      this.db.info(
-        `Update DB from ${this.srcVersion} to ${this.tarVersion} successful`,
-      );
+    if (this.useTransaction) {
+      await this.db.transaction(() => this.step());
     } else {
+      await this.step();
+    }
+    this.db.info(
+      `Update DB from ${this.srcVersion} to ${this.tarVersion} successful`,
+    );
+    return this.updateNext();
+  }
+
+  private async step(): Promise<void> {
+    if (!(await this.perform())) {
       throw this.db.lError(
         `Updating DB from ${this.srcVersion} to ${this.tarVersion} failed`,
       );
     }
     await this.db.setConfig('dbversion', this.tarVersion);
-    const next = await this.updateNext();
-
-    return perf && next;
   }
 
   abstract perform(): Promise<boolean>;

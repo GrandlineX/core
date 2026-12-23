@@ -42,6 +42,50 @@ nothing pointed to it. If the start fails after the update, add the missing
 If module `a` needs `b` and `b` needs `a`, the start fails and names the modules.
 Before, it waited forever. Remove one of the two dependencies.
 
+### Database updates run in a transaction
+
+With `bundle-postgresql` and `bundle-sqlight`, every `CoreDBUpdate` runs in a
+transaction together with its new version. After an error the database is as it was
+before that update. The same applies to a new database: tables, `initNewDB` and
+`initPrefabDB` are saved together or not at all.
+
+Most updates need no change. Check yours for these cases:
+
+- **`getRawDBObject()`** does not take part in the transaction. In PostgreSQL its
+  queries wait for the locks of the transaction, and the update hangs. Use
+  `runScripts` or `queryScript`.
+- **`BEGIN` and `COMMIT` of your own** end the transaction early. Remove them.
+- **Caught errors:** in PostgreSQL a failed query makes the whole transaction
+  invalid, even if you catch the error. Put such a query into a transaction of its
+  own, then only that one is undone:
+
+```ts
+try {
+  await db.transaction(() =>
+    db.runScripts({ exec: 'DROP TABLE shop.old', param: [] }),
+  );
+} catch (e) {
+  db.warn('Table is already gone', e);
+}
+```
+
+- **Statements that do not allow a transaction**, such as
+  `CREATE INDEX CONCURRENTLY` or `VACUUM` in PostgreSQL. `PRAGMA foreign_keys` in
+  SQLite has no effect in one and reports no error. Turn the transaction off for
+  that update:
+
+```ts
+class AddIndex extends CoreDBUpdate<ShopDb> {
+  protected useTransaction = false;
+}
+```
+
+### Database connections of your own
+
+Classes based on `CoreDBCon` still work, but their `transaction()` only runs the
+function and undoes nothing. For a SQL database, extend `CoreSQLCon` instead. If you
+implement `IDataBase` without `CoreDBCon`, add `transaction`.
+
 ## From 2.0 to 3.0
 
 ### Named imports only

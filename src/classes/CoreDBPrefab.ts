@@ -96,10 +96,20 @@ export default abstract class CoreDBPrefab<
   }
 
   async start(): Promise<void> {
+    this.db.setInitNew(() => this.initPrefabDB());
     await this.db.start();
-    if (this.db.getNew()) {
-      await this.initPrefabDB();
-    }
+  }
+
+  async transaction<E>(fn: () => Promise<E>): Promise<E> {
+    return this.db.transaction(fn);
+  }
+
+  isInTransaction(): boolean {
+    return this.db.isInTransaction();
+  }
+
+  async afterTransaction(fn: () => Promise<void>): Promise<void> {
+    await this.db.afterTransaction(fn);
   }
 
   async disconnect(): Promise<boolean> {

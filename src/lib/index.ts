@@ -36,6 +36,12 @@ export interface ICoreEntityHandler<C extends ICoreCache | null = any>
 
   getCache(): C | null;
 
+  /** True if the current code runs in a transaction */
+  isInTransaction?(): boolean;
+
+  /** Run a function as soon as the current transaction is over */
+  afterTransaction?(fn: () => Promise<void>): Promise<void>;
+
   createEntity<E extends IEntity>(
     config: EntityConfig<E>,
     entity: EProperties<E>,
@@ -451,6 +457,12 @@ export interface IDataBase<
   runScripts(...list: RawQuery[]): Promise<R[]>;
 
   queryScript<E>(query: RawQuery): Promise<RawQueryResult<E, M>>;
+
+  /**
+   * Run a function in a transaction. All calls within belong to it, also those of the
+   * entity wrappers. An error undoes all changes and is passed on.
+   */
+  transaction<T>(fn: () => Promise<T>): Promise<T>;
 
   canUpdate(): Promise<boolean>;
 

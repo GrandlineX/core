@@ -372,3 +372,20 @@ describe('utils', () => {
     expect(same.decrypt(enc, iv, auth)).toBe('text');
   });
 });
+
+describe('InMemDB transaction', () => {
+  test('runs the function and passes on result and error', async () => {
+    const kernel = new TestKernel('TestKernel', 'tkernel', import.meta.dirname);
+    const db = new InMemDB(new Mod('items', kernel));
+    expect(await db.transaction(async () => 42)).toBe(42);
+    await expect(
+      db.transaction(async () => {
+        throw new Error('stop');
+      }),
+    ).rejects.toThrow('stop');
+    const after = vi.fn(async () => {});
+    await db.afterTransaction(after);
+    expect(after).toHaveBeenCalledTimes(1);
+    expect(db.isInTransaction()).toBe(false);
+  });
+});
