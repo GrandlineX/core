@@ -15,6 +15,7 @@ const options: Parameters<typeof TestLib.testQuery>[0] = {
 };
 TestLib.testSQL(options);
 TestLib.testQuery(options);
+TestLib.testQueue(options);
 
 test('InMemDB refuses SQL', async () => {
   const db = new InMemDB(new Mod('items', kernel));

@@ -1,5 +1,7 @@
 import CoreAction from './CoreAction';
 import CoreBridge from './CoreBridge';
+import CoreQueueItem, { type QueueState } from './CoreQueueItem';
+import CoreQueueService, { type QueueOptions } from './CoreQueueService';
 import CoreCache from './CoreCache';
 import { decodeCacheValue, encodeCacheValue } from './cacheValue';
 import CoreClient from './CoreClient';
@@ -46,15 +48,18 @@ export {
   CoreDBUpdate,
   LogLevel,
   CoreTriggerService,
+  CoreQueueItem,
+  CoreQueueService,
   CoreCachedFc,
   CMap,
   CoreTimeCache,
   CoreKernelExtension,
 };
-export type { CachedData };
+export type { CachedData, QueueOptions, QueueState };
 
 export * from './annotation';
 export * from './CoreSemaphor';
+export * from './CoreTaskRunner';
 export * from './query';
 export * from './sql';
 export * from './annotation/MetaExtend';

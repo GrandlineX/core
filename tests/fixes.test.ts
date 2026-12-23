@@ -297,15 +297,6 @@ describe('CoreLoopService', () => {
     await service.stop();
   });
 
-  test('stop ends if loop never called next', async () => {
-    const service = new Loop(async () => {});
-    await service.start();
-    await XUtil.sleep(20);
-    expect(service.isRunning()).toBe(false);
-    await service.stop();
-    expect(service.runs).toBe(1);
-  });
-
   test('stop waits for a running loop, but not forever', async () => {
     let done = false;
     const short = new Loop(async (el) => {

@@ -162,6 +162,31 @@ work is already done.
 - `get` returns `any` instead of `string`. Pass the type if you want it checked:
   `cache.get<string>('key')`.
 
+### Services
+
+A `CoreLoopService` plans its next run by itself. You can remove `await this.next()` at the
+end of `loop()`, and a `try` that was only there to reach it. If your service should end
+after a run, stop it:
+
+```ts
+// Before: no call of next()
+async loop() {
+  await this.work();
+}
+
+// After
+async loop() {
+  await this.work();
+  await this.stop();
+}
+```
+
+The pause begins at the end of `loop()`, no matter where `next()` is called.
+
+A `CoreTriggerService` ignores its event after `stop()`, until it is started again.
+`stopService` now also stops services that it left out before: loops that wait for their
+next run, and services that were started with their module.
+
 ### `InMemDB` behaves like the other databases
 
 `runScripts` and `queryScript` throw an error instead of returning an empty list. Use the

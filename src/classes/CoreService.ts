@@ -48,6 +48,12 @@ export default abstract class CoreService<
   abstract start(): Promise<any>;
 
   abstract stop(): Promise<any>;
+
+  /** True if the service was started and not stopped since, also between two runs */
+  isActive(): boolean {
+    return this.isRunning();
+  }
+
   isRunning(): boolean {
     return this.state === 'RUNNING';
   }

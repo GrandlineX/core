@@ -347,6 +347,7 @@ export default abstract class CoreKernelModule<
       if (!service.skipAutoStart) {
         service.debug('Starting');
         service.start();
+        CoreKernelModule.setStarted(service);
       }
     });
     this.notifyBridges(BridgeState.ready);
@@ -398,6 +399,14 @@ export default abstract class CoreKernelModule<
     return Array.from(this.servicelist.values());
   }
 
+  /** Services without a state of their own are running from now on */
+  private static setStarted(service: CoreService) {
+    const started = service;
+    if (started.state === 'INIT') {
+      started.state = 'RUNNING';
+    }
+  }
+
   /**
    * Stops a service by name.
    * @param name Name of the service
@@ -405,7 +414,7 @@ export default abstract class CoreKernelModule<
    */
   async stopService(name: string): Promise<ICoreService | null> {
     const s = this.servicelist.get(name);
-    if (!s?.isRunning()) {
+    if (!s?.isActive()) {
       return null;
     }
     await s.stop();
@@ -421,13 +430,13 @@ export default abstract class CoreKernelModule<
    */
   async startService(name: string): Promise<ICoreService | null> {
     const s = this.servicelist.get(name);
-    if (!s || s.isRunning()) {
+    if (!s || s.isActive()) {
       return null;
     }
     s.forceStop = false;
     s.state = 'INIT';
     s.start();
-    s.state = 'RUNNING';
+    CoreKernelModule.setStarted(s);
     return s;
   }
 

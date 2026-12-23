@@ -1,4 +1,5 @@
 import CoreService from './CoreService';
+import { CoreTaskRunner, type OverlapOptions, SKIPPED } from './CoreTaskRunner';
 import type {
   ICoreCache,
   ICoreClient,
@@ -9,18 +10,8 @@ import type {
 } from '../lib';
 
 /**
- * Abstract service that starts automatically when a specified trigger event is emitted by the kernel.
- *
- * The service inherits from {@link CoreService} and listens for the kernel event identified by
- * {@link CoreTriggerService.triggerName}. When the event fires, the service's {@link CoreService.start}
- * method is invoked, ensuring that the service is activated in response to external signals.
- *
- * @template K extends ICoreKernel<any> = ICoreKernel<any>
- * @template T extends IDataBase<any, any> | null = any
- * @template P extends ICoreClient | null = any
- * @template C extends ICoreCache | null = any
- * @template E extends ICorePresenter<any> | null = any
- * @extends CoreService<K, T, P, C, E>
+ * A service that runs {@link onTrigger} for every event with the name
+ * {@link triggerName}. Once it is stopped it ignores events until it is started again.
  */
 export default abstract class CoreTriggerService<
   K extends ICoreKernel<any> = ICoreKernel<any>,
@@ -32,38 +23,60 @@ export default abstract class CoreTriggerService<
 > extends CoreService<K, T, P, C, E> {
   triggerName: string;
 
+  /** Longest time in milliseconds that {@link stop} waits for running events */
+  stopTimeout: number;
+
+  private readonly runner: CoreTaskRunner;
+
   /**
-   * Creates an instance that registers a listener on the kernel for a specified trigger.
-   *
-   * When the kernel emits the event named {@link triggerName}, the listener will
-   * invoke {@link start} on this instance. The {@link skipAutoStart} flag determines
-   * whether the instance should start automatically during construction or not.
-   *
-   * @param {string} name The name of the instance.
-   * @param {string} triggerName The kernel event name that will trigger a start.
-   * @param {ICoreKernelModule<K, T, P, C, E>} module The module associated with this instance.
-   * @param {boolean} [skipAutoStart] If true, the instance will not start automatically.
-   * @return {void}
+   * @param name name of the service
+   * @param triggerName name of the event
+   * @param module module the service belongs to
+   * @param options what to do with an event while another one is still running. Do not
+   * wait for your own event within `onTrigger` with `queue`.
    */
   constructor(
     name: string,
     triggerName: string,
     module: ICoreKernelModule<K, T, P, C, E>,
+    { overlap, stopTimeout = 30_000 }: OverlapOptions = {},
   ) {
     super(name, module, true);
     this.triggerName = triggerName;
+    this.stopTimeout = stopTimeout;
+    this.runner = new CoreTaskRunner(overlap);
     this.getKernel().on(triggerName, async (_, payload) => {
-      return this.onTrigger(payload);
+      if (this.forceStop) {
+        this.debug(`Stopped, ignore ${triggerName}`);
+        return false;
+      }
+      const result = await this.runner.run(() => this.onTrigger(payload));
+      if (result === SKIPPED) {
+        this.debug(`Skip ${triggerName}, the last one is not finished`);
+        return false;
+      }
+      return result;
     });
   }
 
   abstract onTrigger(payload?: D): Promise<boolean>;
 
   async start() {
+    this.forceStop = false;
     return true;
   }
 
+  /** Waits for running events, but not longer than {@link stopTimeout} */
   async stop() {
+    this.forceStop = true;
+    if (!(await this.runner.finish(this.stopTimeout))) {
+      this.warn(`Still running after ${this.stopTimeout} ms, stop waiting`);
+    }
     return true;
+  }
+
+  /** It listens from the beginning, also without a start */
+  isActive(): boolean {
+    return !this.forceStop;
   }
 }

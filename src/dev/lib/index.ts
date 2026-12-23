@@ -11,6 +11,7 @@ import testLogger from './logger';
 import testSQL from './sql';
 import testQuery from './query';
 import testCache from './cache';
+import testQueue from './queue';
 import testSchema from './schema';
 import testTransaction from './transaction';
 
@@ -29,6 +30,7 @@ const TestLib = {
   testSQL,
   testQuery,
   testCache,
+  testQueue,
   testSchema,
 };
 

@@ -401,6 +401,18 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     return this.ownCache === undefined ? this.getCache() : this.ownCache;
   }
 
+  /**
+   * Run a function as soon as the current transaction is over, whether it was saved or
+   * not. Without a transaction it runs right away.
+   */
+  async afterTransaction(fn: () => Promise<void>): Promise<void> {
+    if (this.e_con.isInTransaction?.() && this.e_con.afterTransaction) {
+      await this.e_con.afterTransaction(fn);
+    } else {
+      await fn();
+    }
+  }
+
   /** Remove all objects of this entity from the cache */
   async clearCache(): Promise<void> {
     await this.changeCache((cache) => cache.clearAllE(this.className));
@@ -466,11 +478,7 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
         this.e_con.error(`Cannot clear the cache of ${this.className}`, e);
       }
     };
-    if (this.e_con.isInTransaction?.() && this.e_con.afterTransaction) {
-      await this.e_con.afterTransaction(drop);
-    } else {
-      await drop();
-    }
+    await this.afterTransaction(drop);
   }
 
   private getConfig(): EntityConfig<E> {

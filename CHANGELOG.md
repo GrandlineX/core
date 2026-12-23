@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 ### Added
 - `on()` returns a function that removes the callback again
+- `CoreQueueService` and `CoreQueueItem`: a queue in the database. It works through the items one after another, saves errors and goes on after a restart
+- `CoreTriggerService` accepts `{ overlap: 'allow' | 'skip' | 'queue' }` for events that arrive while the last one is still running, and `stopTimeout`
+- `CoreTaskRunner`, the same for services of your own, and `isActive()` for services
+- `afterTransaction` of an entity runs a function after the current transaction
+- `TestLib.testQueue`: tests for the queue with a database
 - `CoreLoopService.stopTimeout`: longest time that `stop()` waits for a running loop, 30 seconds by default
 - `registerEntity` of a `CoreDBPrefab` accepts `noCache`, like the one of the connection
 - `transaction()` on database connections: all calls within belong to it, also those of the entities. An error undoes everything
@@ -41,6 +46,9 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - Breaking: the start fails if an update step of the database is missing
 - Breaking: the start fails if modules depend on each other in a circle, before it waited forever
 - `stopService` waits until the service has stopped
+- Breaking: a `CoreLoopService` goes on without `next()`, only `stop()` ends it. A call of `next()` within `loop()` does nothing, so runs never overlap
+- Breaking: a stopped `CoreTriggerService` ignores events until it is started again. `stop()` waits for running ones
+- Services that were started with their module are `RUNNING`, before they stayed at `INIT`
 - Breaking: an update of the database runs in a transaction together with its new version. `useTransaction = false` turns it off
 - Breaking: a new database is created in one transaction, with all tables, `initNewDB` and `initPrefabDB`
 - Breaking: `IDataBase` has the function `transaction`
@@ -59,6 +67,7 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - The entity cache is cleared after a change instead of before it. Somebody who read at the same moment could put the old object back, and it stayed there
 - An error in `loop()` of a `CoreLoopService` no longer ends the process, it is logged and the next run is planned
 - `CoreLoopService.stop()` no longer waits forever if `loop()` did not call `next()`
+- `stopService` stops a `CoreLoopService` between two runs and services that were started with their module, before it returned `null` and they went on
 - `startService` starts a `CoreLoopService` again after it was stopped
 - `CoreCachedFc` no longer blocks forever after an error
 - `CoreCryptoClient.clientFromPW()` returns a client instead of always throwing an error
