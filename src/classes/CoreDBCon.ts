@@ -16,15 +16,19 @@ import type {
 import CoreEntity from './CoreEntity';
 import CoreEntityWrapper from './CoreEntityWrapper';
 import CoreElement from './CoreElement';
+import populateFrom from './populate';
 import {
   type ColumnPropMap,
+  type ColumnProps,
   type EntityConfig,
   type EUpDateProperties,
   getColumnMeta,
   type IEntity,
   validateEntity,
 } from './annotation';
+import type { QuerySpec } from './query';
 import type { CoreSchema } from './sql';
+import { getRelation, sameName } from './sql/tables';
 import { XUtil } from '../utils';
 
 export default abstract class CoreDBCon<
@@ -403,68 +407,187 @@ export default abstract class CoreDBCon<
     search: QInterfaceSearch<E>,
   ): Promise<number>;
 
+  /** Create several objects, all or none */
+  async createEntities<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    entities: E[],
+  ): Promise<E[]> {
+    return this.transaction(async () => {
+      const out: E[] = [];
+      for (const entity of entities) {
+        out.push(await this.createEntity(config, entity));
+      }
+      return out;
+    });
+  }
+
+  /** Change all objects that match, and return their number */
+  async updateWhere<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    search: QInterfaceSearch<E>,
+    entity: EUpDateProperties<E>,
+  ): Promise<number> {
+    const ids = await this.findIds(config, search);
+    if (ids.length > 0) {
+      await this.updateBulkEntity(config, ids, entity);
+    }
+    return ids.length;
+  }
+
+  /** Delete all objects that match, and return their number */
+  async deleteWhere<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    search: QInterfaceSearch<E>,
+  ): Promise<number> {
+    const ids = await this.findIds(config, search);
+    if (ids.length > 0) {
+      await this.deleteEntityBulkById(config.className, ids);
+    }
+    return ids.length;
+  }
+
+  /**
+   * Create an object, or change the one with the same values in the unique fields.
+   * Returns null if the database cannot do it in one step.
+   */
+  async upsertEntity<E extends CoreEntity>(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    config: EntityConfig<E>,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    unique: (keyof E)[],
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    entity: E,
+  ): Promise<E | null> {
+    return null;
+  }
+
+  /** Add to a number and return the result, or null without such an object */
+  async incrementEntity<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    e_id: string,
+    field: keyof E,
+    by: number,
+  ): Promise<number | null> {
+    const entity = await this.getEntityById(config, e_id);
+    if (!entity) {
+      return null;
+    }
+    const value = Number(entity[field] ?? 0) + by;
+    await this.updateEntity(config, e_id, {
+      [field]: value,
+    } as unknown as EUpDateProperties<E>);
+    return value;
+  }
+
+  /** Run a query of an entity wrapper */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async runQuery(spec: QuerySpec): Promise<any[]> {
+    throw this.lError('This database does not support query()');
+  }
+
+  /** Number of rows of a query */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async countQuery(spec: QuerySpec): Promise<number> {
+    throw this.lError('This database does not support query()');
+  }
+
+  /**
+   * Run SQL of your own. Values become parameters, entity wrappers the name of their
+   * table. Only SQL databases have it.
+   */
+  async sql<T = any>(
+    strings: TemplateStringsArray,
+    ...values: unknown[]
+  ): Promise<T[]> {
+    return this.getSchema().sql<T>(strings, ...values);
+  }
+
+  private async findIds<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    search: QInterfaceSearch<E>,
+  ): Promise<string[]> {
+    return (await this.getEntityList({ config, search })).map((el) => el.e_id);
+  }
+
+  /** Entity and key a field refers to, or null if there is none */
+  protected findRelated(
+    props: ColumnProps,
+  ): { wrapper: CoreEntityWrapper<any>; key: string } | null {
+    const relation = getRelation(props);
+    if (!relation) {
+      return null;
+    }
+    if (relation.schema && relation.schema !== this.getModule().getName()) {
+      throw this.lError(
+        `This database cannot find entities of the module ${relation.schema}`,
+      );
+    }
+    const wrapper = this.getEntityWrappers().find((el) =>
+      sameName(el.getTableName(), relation.table),
+    );
+    return wrapper ? { wrapper, key: relation.key } : null;
+  }
+
+  /**
+   * Properties of a field. Objects from the database do not know their class, so the
+   * entity is found by its fields.
+   */
+  private getRelationMeta<E extends CoreEntity>(
+    entity: E,
+    field: keyof E,
+  ): ColumnProps {
+    const hasRelation = (el?: ColumnProps | null) =>
+      !!(el?.foreignKey || el?.references);
+    const own = getColumnMeta(entity, field);
+    if (own && hasRelation(own)) {
+      return own;
+    }
+    const fields = (el: Iterable<unknown>) => [...el].sort().join();
+    const mine = fields(Object.keys(entity));
+    const found = this.getEntityWrappers()
+      .filter((el) => fields(el.getPropMap().keys()) === mine)
+      .map((el): ColumnProps | undefined => el.getPropMap().get(field));
+    const [meta] = found;
+    if (!meta || !hasRelation(meta)) {
+      throw this.lError(
+        `No foreignKey relation metadata found for field "${String(field)}"`,
+      );
+    }
+    if (found.length > 1) {
+      throw this.lError(
+        `Several entities have the same fields, use populate of the entity wrapper for "${String(field)}"`,
+      );
+    }
+    return meta;
+  }
+
+  /** Replace the key in a field by the object it refers to */
   async populate<
     E extends CoreEntity,
     EK extends keyof E,
     Z extends CoreEntity,
   >(entity: E, field: EK): Promise<PopulatedResult<E, EK, Z>> {
-    const meta = getColumnMeta(entity, field);
-    if (!meta?.foreignKey) {
-      throw this.lError(
-        `No foreignKey relation metadata found for field "${String(field)}"`,
-      );
-    }
-    if (meta.foreignKey.schema) {
-      throw this.lError(
-        `Cross schema relations are not supported for field "${String(field)}"`,
-      );
-    }
-    const targetWrapper = this.getEntityWrapper<Z>(meta.foreignKey.relation);
-
-    const search: QInterfaceSearch<Z> = {};
-    (search as any)[meta.foreignKey.key] = entity[field];
-    return {
-      ...entity,
-      [field]: (await targetWrapper.findObj(search))!,
-    };
+    const [result] = await this.populateMany<E, EK, Z>([entity], field);
+    return result!;
   }
 
+  /** Replace the key in a field by the object it refers to, with a single query */
   async populateMany<
     E extends CoreEntity,
     EK extends keyof E,
     Z extends CoreEntity,
   >(entity: E[], field: EK): Promise<PopulatedResult<E, EK, Z>[]> {
-    if (entity.length === 0) {
+    const [first] = entity;
+    if (!first) {
       return [];
     }
-    const meta = getColumnMeta(entity[0], field);
-    if (!meta?.foreignKey) {
+    const related = this.findRelated(this.getRelationMeta(first, field));
+    if (!related) {
       throw this.lError(
-        `No foreignKey relation metadata found for field "${String(field)}"`,
+        `The entity of the field "${String(field)}" is not registered`,
       );
     }
-    if (meta.foreignKey.schema) {
-      throw this.lError(
-        `Cross schema relations are not supported for field "${String(field)}"`,
-      );
-    }
-    const targetWrapper = this.getEntityWrapper<Z>(meta.foreignKey.relation);
-
-    const search: QInterfaceSearch<Z> = {};
-    (search as any)[meta.foreignKey.key] = {
-      mode: 'in',
-      value: entity.map((e) => e[field]),
-    };
-
-    const result = await targetWrapper.getObjList({ search });
-
-    return entity.map<PopulatedResult<E, EK, Z>>((e) => ({
-      ...e,
-      [field]: result.find(
-        (x) =>
-          (x as Record<string, unknown>)[meta.foreignKey!.key] === e[field],
-      )!,
-    }));
+    return populateFrom<E, EK, Z>(entity, field, related.wrapper, related.key);
   }
 
   getCache(): C | null {

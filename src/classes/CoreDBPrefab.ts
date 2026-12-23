@@ -18,6 +18,7 @@ import type {
   IEntity,
 } from './annotation';
 import CoreDBCon from './CoreDBCon';
+import type { QuerySpec } from './query';
 import type { CoreSchema } from './sql';
 
 /**
@@ -265,9 +266,7 @@ export default abstract class CoreDBPrefab<
    */
   async findEntity<E extends CoreEntity>(
     config: EntityConfig<E>,
-    search: {
-      [P in keyof E]?: E[P];
-    },
+    search: QInterfaceSearch<E>,
   ): Promise<E | null> {
     return this.db.findEntity<E>(config, search);
   }
@@ -286,9 +285,67 @@ export default abstract class CoreDBPrefab<
 
   countEntity<E extends IEntity>(
     config: EntityConfig<E>,
+    search?: QInterfaceSearch<E>,
+  ): Promise<number> {
+    return this.db.countEntity(config, search ?? {});
+  }
+
+  async createEntities<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    entities: E[],
+  ): Promise<E[]> {
+    return this.db.createEntities<E>(config, entities);
+  }
+
+  async updateWhere<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    search: QInterfaceSearch<E>,
+    entity: EUpDateProperties<E>,
+  ): Promise<number> {
+    return this.db.updateWhere<E>(config, search, entity);
+  }
+
+  async deleteWhere<E extends CoreEntity>(
+    config: EntityConfig<E>,
     search: QInterfaceSearch<E>,
   ): Promise<number> {
-    return this.db.countEntity(config, search);
+    return this.db.deleteWhere<E>(config, search);
+  }
+
+  async upsertEntity<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    unique: (keyof E)[],
+    entity: E,
+  ): Promise<E | null> {
+    return this.db.upsertEntity<E>(config, unique, entity);
+  }
+
+  async incrementEntity<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    e_id: string,
+    field: keyof E,
+    by: number,
+  ): Promise<number | null> {
+    return this.db.incrementEntity<E>(config, e_id, field, by);
+  }
+
+  async runQuery(spec: QuerySpec): Promise<any[]> {
+    return this.db.runQuery(spec);
+  }
+
+  async countQuery(spec: QuerySpec): Promise<number> {
+    return this.db.countQuery(spec);
+  }
+
+  /**
+   * Run SQL of your own. Values become parameters, entity wrappers the name of their
+   * table. Only SQL databases have it.
+   */
+  async sql<E = any>(
+    strings: TemplateStringsArray,
+    ...values: unknown[]
+  ): Promise<E[]> {
+    return this.db.sql<E>(strings, ...values);
   }
 
   async populate<

@@ -3,17 +3,24 @@ import type {
   FindOrCreateResult,
   ICoreCache,
   ICoreEntityHandler,
+  PopulatedResult,
   QInterface,
   QInterfaceSearch,
 } from '../lib';
 import {
   type ColumnPropMap,
   type ColumnProps,
+  type EntityConfig,
+  type EPropertyNames,
   type EUpDateProperties,
   getColumnMeta,
+  getEntityConstraints,
 } from './annotation';
 import { EntityValidator } from '../utils';
 import CMap from './CoreMap';
+import { CoreQuery, isEmptySearch, SubQuery } from './query';
+import populateFrom from './populate';
+import { getRelation, sameColumnSet, sameName } from './sql/tables';
 
 /**
  * A wrapper for CoreEntity operations providing a convenient API for CRUD
@@ -64,16 +71,7 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
   }
 
   async createObject(args: E): Promise<E> {
-    const { valid, invalidKey } = EntityValidator.validateObj(
-      this.propMap,
-      args,
-      false,
-    );
-    if (!valid) {
-      throw this.e_con.lError(
-        `validation failed for ${this.className} create\nInvalid Fields:${invalidKey.join(',')}`,
-      );
-    }
+    this.validateCreate(args);
     return this.e_con.createEntity<E>(
       {
         className: this.className,
@@ -81,6 +79,14 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
       },
       args,
     );
+  }
+
+  /** Create several objects with as few queries as possible, all or none */
+  async createBulk(list: E[]): Promise<E[]> {
+    list.forEach((el) => this.validateCreate(el));
+    return list.length === 0
+      ? []
+      : this.e_con.createEntities<E>(this.getConfig(), list);
   }
 
   async updateObject(
@@ -115,6 +121,94 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
       e_id,
       args,
     );
+  }
+
+  /**
+   * Change all objects that match
+   * @param search an empty one is refused
+   * @returns the number of changed objects
+   */
+  async updateWhere(
+    search: QInterfaceSearch<E>,
+    args: EUpDateProperties<E>,
+  ): Promise<number> {
+    this.refuseEmpty(search);
+    this.validateUpdate(args);
+    if (!Object.keys(args).some((key) => key !== 'e_id')) {
+      throw this.e_con.lError(`No fields to update in ${this.className}`);
+    }
+    const count = await this.e_con.updateWhere<E>(
+      this.getConfig(),
+      search,
+      args,
+    );
+    await this.clearCache();
+    return count;
+  }
+
+  /**
+   * Delete all objects that match
+   * @param search an empty one is refused
+   * @returns the number of deleted objects
+   */
+  async deleteWhere(search: QInterfaceSearch<E>): Promise<number> {
+    this.refuseEmpty(search);
+    const count = await this.e_con.deleteWhere<E>(this.getConfig(), search);
+    await this.clearCache();
+    await this.e_con.clearDependents?.(this.className);
+    return count;
+  }
+
+  /**
+   * Add to a number in one step, so that no other change gets lost. An empty field
+   * counts as 0.
+   * @returns the new number, or null if there is no such object
+   */
+  async increment(
+    e_id: string,
+    field: EPropertyNames<E>,
+    by = 1,
+  ): Promise<number | null> {
+    const type = this.propMap.get(field)?.dataType;
+    const isWhole = type === 'int' || type === 'long';
+    if (!isWhole && type !== 'float' && type !== 'double') {
+      throw this.e_con.lError(
+        `${String(field)} is not a number in ${this.className}`,
+      );
+    }
+    if (!Number.isFinite(by) || (isWhole && !Number.isSafeInteger(by))) {
+      throw this.e_con.lError(`Cannot add ${by} to ${String(field)}`);
+    }
+    const result = await this.e_con.incrementEntity<E>(
+      this.getConfig(),
+      e_id,
+      field,
+      by,
+    );
+    await this.dropFromCache([e_id]);
+    return result;
+  }
+
+  /**
+   * Values of a field, for the modes `in` and `notIn` of another search. The database
+   * finds them within the same query.
+   */
+  select<F extends EPropertyNames<E> & string>(
+    field: F,
+    search: QInterfaceSearch<E> = {},
+  ): SubQuery<E[F]> {
+    if (!this.propMap.get(field)) {
+      throw this.e_con.lError(`Unknown field ${field} in ${this.className}`);
+    }
+    return new SubQuery<E[F]>(this, field, search);
+  }
+
+  /**
+   * Start a query with joins, groups and a choice of fields
+   * @param alias name of this entity in the query
+   */
+  query<A extends string>(alias: A): CoreQuery<Record<A, E>, E> {
+    return CoreQuery.from(this.e_con, this, alias);
   }
 
   async getObjById(id: string): Promise<E | null> {
@@ -164,6 +258,35 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     return map.toValueArray();
   }
 
+  /**
+   * Replace the key in a field by the object it refers to, or by null
+   * @param target wrapper of the entity the field refers to
+   */
+  async populate<F extends keyof E, Z extends CoreEntity>(
+    entity: E,
+    field: F,
+    target: CoreEntityWrapper<Z>,
+  ): Promise<PopulatedResult<E, F, Z>> {
+    const [result] = await this.populateMany([entity], field, target);
+    return result!;
+  }
+
+  /** The same as {@link populate} for a list, with a single query */
+  async populateMany<F extends keyof E, Z extends CoreEntity>(
+    entities: E[],
+    field: F,
+    target: CoreEntityWrapper<Z>,
+  ): Promise<PopulatedResult<E, F, Z>[]> {
+    const props = this.propMap.get(field);
+    const relation = props ? getRelation(props) : null;
+    if (!relation || !sameName(relation.table, target.getTableName())) {
+      throw this.e_con.lError(
+        `${String(field)} of ${this.className} does not refer to ${target.getTableName()}`,
+      );
+    }
+    return populateFrom(entities, field, target, relation.key);
+  }
+
   async getObjList(query?: QInterface<E>): Promise<E[]> {
     return this.e_con.getEntityList<E>({
       config: {
@@ -199,7 +322,25 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
     return result !== null;
   }
 
+  /**
+   * Change the object that matches, or create it.
+   *
+   * It is a single step, safe with several calls at the same time, if the search has
+   * exactly the fields of the primary key or of a unique constraint, with the same
+   * values as `data`. Otherwise it is a search followed by a change.
+   */
   async upsert(search: QInterfaceSearch<E>, data: E): Promise<E> {
+    if (this.isUniqueSearch(search, data)) {
+      const result = await this.e_con.upsertEntity<E>(
+        this.getConfig(),
+        Object.keys(search) as (keyof E)[],
+        data,
+      );
+      if (result) {
+        await this.dropFromCache([result.e_id]);
+        return result;
+      }
+    }
     const existing = await this.findObj(search);
     if (existing) {
       await this.updateObject(existing.e_id, data);
@@ -276,6 +417,55 @@ export default class CoreEntityWrapper<E extends CoreEntity> {
       await this.e_con.afterTransaction(drop);
     } else {
       await drop();
+    }
+  }
+
+  private getConfig(): EntityConfig<E> {
+    return { className: this.className, meta: this.propMap };
+  }
+
+  private refuseEmpty(search: QInterfaceSearch<E>) {
+    if (isEmptySearch(search)) {
+      throw this.e_con.lError(
+        `The search matches all objects of ${this.className}, this is not allowed here`,
+      );
+    }
+  }
+
+  /** The database can find the object by a constraint */
+  private isUniqueSearch(search: QInterfaceSearch<E>, data: E): boolean {
+    const keys = Object.keys(search);
+    const isSame = keys.every((key) => {
+      const value: unknown = search[key as keyof E];
+      const other: unknown = data[key as keyof E];
+      return value instanceof Date
+        ? other instanceof Date && value.getTime() === other.getTime()
+        : ['string', 'number', 'boolean'].includes(typeof value) &&
+            value === other;
+    });
+    if (!isSame || !this.checkCreate(data).valid) {
+      return false;
+    }
+    const [key] = keys;
+    const props = key ? this.propMap.get(key as keyof E) : undefined;
+    return (
+      (keys.length === 1 && !!(props?.primaryKey || props?.unique)) ||
+      getEntityConstraints(this.getIns()).unique.some((el) =>
+        sameColumnSet(el, keys),
+      )
+    );
+  }
+
+  private checkCreate(args: E) {
+    return EntityValidator.validateObj(this.propMap, args, false);
+  }
+
+  private validateCreate(args: E) {
+    const { valid, invalidKey } = this.checkCreate(args);
+    if (!valid) {
+      throw this.e_con.lError(
+        `validation failed for ${this.className} create\nInvalid Fields:${invalidKey.join(',')}`,
+      );
     }
   }
 

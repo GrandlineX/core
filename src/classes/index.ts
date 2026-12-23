@@ -52,6 +52,7 @@ export type { CachedData };
 
 export * from './annotation';
 export * from './CoreSemaphor';
+export * from './query';
 export * from './sql';
 export * from './annotation/MetaExtend';
 

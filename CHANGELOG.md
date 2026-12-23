@@ -16,10 +16,16 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - `CoreDBUpdate` has functions to create, change and delete tables, columns, indexes and constraints, and `sql` for queries of your own. They work with every SQL database
 - Settings `DB_SCHEMA`, the name of the schema, and `DB_MOVE_TO_PREFIX`, which moves tables of version 3
 - Entities can refer to entities of other modules
+- `query()` of an entity: joins, also with entities of other modules, conditions, groups, `distinct`, pages and a choice of fields, checked by TypeScript
+- `select()` of an entity: its values can be used with `in` and `notIn` of another search
+- `$or`, `greaterOrEqual` and `smallerOrEqual` in a search
+- `createBulk`, `updateWhere`, `deleteWhere` and `increment` for entities
+- `populate` and `populateMany` of an entity wrapper
+- `db.sql` runs SQL of your own: values become parameters, entity wrappers the name of their table
 - `convertDatesToUTC(zone)` in `CoreDBUpdate`: converts dates that version 3 wrote in local time
 - SQL databases compare their tables with the entities at the start and log a warning for every difference. Nothing is changed
 - Deleting an object also clears the cache of entities that the database changes with it
-- `TestLib.testSQL` and `TestLib.testSchema`: tests for the queries and tables of a SQL database
+- `TestLib.testSQL`, `TestLib.testQuery` and `TestLib.testSchema`: tests for the queries and tables of a SQL database
 ### Changed
 - Start of version 4, all GrandLineX packages use the same major and minor version
 - Breaking: an event can have several functions, a second `on()` no longer replaces the first one
@@ -32,6 +38,12 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - Breaking: `IDataBase` has the function `transaction`
 - Breaking: all modules of an app share one schema, the names of their tables start with the name of the module: `shop.task_card` instead of `task.card`. The start fails if there are tables of version 3, see MIGRATION.md
 - Breaking: `CoreSQLCon` creates the tables, sorted by their foreign keys. Constraints and indexes have fixed names
+- Breaking: `InMemDB` throws an error for SQL, before it returned an empty list
+- Breaking: `InMemDB` searches like the SQL databases: `like`, `startsWith` and `endsWith` ignore the case, `not` and `notIn` do not find `null`, and unknown fields throw an error
+- Breaking: `ICoreEntityHandler` has more functions. `CoreDBCon` and `CoreDBPrefab` bring them along
+- Breaking: `notIn` with `null` in its list ignores it, before SQL databases found nothing
+- `upsert` is a single step if the search has the fields of a unique constraint, so several calls at the same time no longer create the object twice
+- `populate` returns `null` in the field if the object does not exist
 - Fields with the `dataType` `serial` can be `null` in a new object, the database sets the next number
 ### Fixed
 - An error in `loop()` of a `CoreLoopService` no longer ends the process, it is logged and the next run is planned
@@ -44,6 +56,8 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - A start that failed while creating the database no longer leaves an incomplete one behind that the next start takes for complete
 - Security: databases with `CoreSQLCon` check `order`, `limit` and `offset` of a list. Before, they went into the SQL as they were, so values from a request could inject SQL. Unknown fields and numbers that are not whole throw an error
 - Fields with upper case letters in their name, such as `startsAt`, are no longer missing in objects from PostgreSQL
+- `populate` and `populateMany` find the entity, before they always failed with objects from a SQL database
+- `InMemDB` uses `offset` without a `limit`
 - `XUtil.getTimeStamp()`, and with it the log, showed one minute too many
 
 ## [3.0.0] - 2026-08-22

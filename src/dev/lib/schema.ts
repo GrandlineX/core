@@ -733,12 +733,34 @@ export default function testSchema(options: TransactionTestOptions) {
           const { e_id: id } = await remotes.createObject(
             new Remote(owner.e_id, other.e_id),
           );
+          const remote = await remotes.getObjList();
+          for (const field of ['owner', 'other'] as const) {
+            const [full] = await second.populateMany<
+              Remote,
+              typeof field,
+              OwnerOld
+            >(remote, field);
+            expect(full?.[field].e_id).toBe(remote[0]?.[field]);
+            const own = await remotes.populate(remote[0]!, field, owners);
+            expect(own[field].e_id).toBe(remote[0]?.[field]);
+          }
+          expect(
+            await second.sql`SELECT COUNT(*) AS rows_found FROM ${remotes} r
+              INNER JOIN ${owners} o ON o.e_id = r.owner WHERE r.e_id = ${id}`,
+          ).toEqual([{ rows_found: expect.anything() }]);
           // The second foreign key has no rule
           await expect(owners.delete(other.e_id)).rejects.toThrow();
           expect(await remotes.getObjById(id)).not.toBeNull();
-          await owners.delete(owner.e_id);
+          expect(await owners.deleteWhere({ e_id: owner.e_id })).toBe(1);
           expect(await remotes.getObjById(id)).toBeNull();
         });
+        // The other module is not running any more
+        const remotes = get<Remote>(second, 'Remote');
+        await expect(
+          get<OwnerOld>(first, 'ShopOwner').getObjList({
+            search: { e_id: { mode: 'in', value: remotes.select('owner') } },
+          }),
+        ).rejects.toThrow('has not started yet');
       });
     });
 

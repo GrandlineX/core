@@ -1,6 +1,7 @@
 import { XUtil } from '../../utils';
 import { type ColumnProps, getColumnMeta, type IEntity } from '../annotation';
 import type { SQLDialect, SQLSchemaDriver } from './SQLDialect';
+import CoreEntityWrapper from '../CoreEntityWrapper';
 import { SQLName, sqlQuery } from './sqlQuery';
 import {
   constraintName,
@@ -23,6 +24,9 @@ export interface SchemaConnection {
 
   /** Name of a table with the prefix of the module */
   prefixed(table: string): string;
+
+  /** Table of an entity with its schema, also of other modules */
+  tableOf(wrapper: CoreEntityWrapper<any>): string;
 
   /** Table a column refers to, with the prefix of its module */
   getRelation(props: ColumnProps): Relation | null;
@@ -51,8 +55,9 @@ const asList = (fields: string | string[]) =>
 
 /**
  * Creates and changes the tables of a module in a SQL database. Tables are named by
- * the class of their entity, the prefix of the module is added. Every function first checks if its work is already done, so an update
- * also works if a table was created from a newer class.
+ * the class of their entity, the prefix of the module is added. Every function first
+ * checks if its work is already done, so an update also works if a table was created
+ * from a newer class.
  */
 export class CoreSchema {
   private readonly con: SchemaConnection;
@@ -66,12 +71,23 @@ export class CoreSchema {
     return new SQLName(`${this.con.schemaName}.${this.toTable(className)}`);
   }
 
-  /** Run SQL of your own. Values become parameters. */
+  /**
+   * Run SQL of your own. Values become parameters, entity wrappers the name of their
+   * table.
+   */
   async sql<E = any>(
     strings: TemplateStringsArray,
     ...values: unknown[]
   ): Promise<E[]> {
-    const query = sqlQuery(this.con.dialect, strings, values);
+    const query = sqlQuery(
+      this.con.dialect,
+      strings,
+      values.map((el) =>
+        el instanceof CoreEntityWrapper
+          ? new SQLName(this.con.tableOf(el))
+          : el,
+      ),
+    );
     return (await this.con.queryScript<E>(query)).rows;
   }
 

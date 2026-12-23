@@ -12,6 +12,8 @@ import type {
 } from '../lib';
 import CoreDBCon from './CoreDBCon';
 import type CoreEntity from './CoreEntity';
+import type CoreEntityWrapper from './CoreEntityWrapper';
+import { type QuerySpec, toWholeNumber } from './query';
 import {
   type ColumnProps,
   type EntityConfig,
@@ -22,6 +24,7 @@ import {
 import {
   buildOrder,
   buildSearch,
+  buildSelect,
   type CoreTransactions,
   entityToRow,
   getRelation,
@@ -33,8 +36,12 @@ import {
   type SQLSchemaDriver,
   CoreSchema,
   describeEntity,
-  toWholeNumber,
+  sameName,
 } from './sql';
+
+/** Most parameters and rows of a single query */
+const MAX_PARAMS = 30000;
+const MAX_ROWS = 1000;
 
 /** The started connections of each kernel */
 const connections = new WeakMap<
@@ -224,6 +231,39 @@ export default abstract class CoreSQLCon<
     return `${this.prefix}_${table}`;
   }
 
+  /** Table of an entity with its schema, also of other modules that have started */
+  tableOf(wrapper: CoreEntityWrapper<any>): string {
+    const owner = this.getConnections().find((el) =>
+      el.getEntityWrappers().includes(wrapper),
+    );
+    if (!owner) {
+      throw this.lError(
+        `The entity ${wrapper.getTableName()} belongs to another database, or its module has not started yet`,
+      );
+    }
+    return owner.tablePath(wrapper.getTableName());
+  }
+
+  protected findRelated(
+    props: ColumnProps,
+  ): { wrapper: CoreEntityWrapper<any>; key: string } | null {
+    const relation = this.getRelation(props);
+    if (!relation) {
+      return null;
+    }
+    for (const con of this.getConnections()) {
+      const wrapper = con
+        .getEntityWrappers()
+        .find((el) =>
+          sameName(con.prefixed(el.getTableName()), relation.table),
+        );
+      if (wrapper) {
+        return { wrapper, key: relation.key };
+      }
+    }
+    return null;
+  }
+
   /**
    * Table a column refers to. Entities of other modules are found if their database
    * has started before. The `schema` of a `foreignKey` is the name of such a module.
@@ -369,11 +409,7 @@ export default abstract class CoreSQLCon<
     config: EntityConfig<E>,
     entity: E,
   ): Promise<E> {
-    const serial = [...config.meta.keys()].filter(
-      (key) =>
-        config.meta.get(key)?.dataType === 'serial' &&
-        (entity[key] ?? null) === null,
-    );
+    const serial = this.missingSerial(config, entity);
     if (serial.length > 0) {
       return this.createNumbered(config, entity, serial);
     }
@@ -468,8 +504,8 @@ export default abstract class CoreSQLCon<
     }
     const param: unknown[] = [];
     const parts = [
-      search ? buildSearch(this.dialect, config, search, param) : '',
-      buildOrder(config, order),
+      search ? this.buildWhere(config, search, param) : '',
+      buildOrder(this.dialect, config, order),
       this.dialect.range(limit, offset),
     ];
     return this.select(config, parts.filter(Boolean).join(' '), param);
@@ -480,14 +516,186 @@ export default abstract class CoreSQLCon<
     search?: QInterfaceSearch<E>,
   ): Promise<number> {
     const param: unknown[] = [];
-    const where = search
-      ? buildSearch(this.dialect, config, search, param)
-      : '';
+    const where = search ? this.buildWhere(config, search, param) : '';
     const { rows } = await this.queryScript<{ count: number | string }>({
       exec: `SELECT COUNT(*) AS count FROM ${this.tablePath(config.className)} ${where};`,
       param,
     });
     return Number(rows[0]?.count ?? 0);
+  }
+
+  async createEntities<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    entities: E[],
+  ): Promise<E[]> {
+    const queries: (() => Promise<void>)[] = [];
+    const groups = new Map<string, E[]>();
+    entities.forEach((entity) => {
+      if (this.missingSerial(config, entity).length > 0) {
+        queries.push(async () => {
+          await this.createEntity(config, entity);
+        });
+        return;
+      }
+      const key = Object.keys(entity).join();
+      groups.set(key, [...(groups.get(key) ?? []), entity]);
+    });
+    groups.forEach((group) => {
+      const width = Object.keys(group[0]!).length;
+      const size = Math.min(MAX_ROWS, Math.floor(MAX_PARAMS / width));
+      for (let i = 0; i < group.length; i += size) {
+        queries.push(() => this.insertRows(config, group.slice(i, i + size)));
+      }
+    });
+    const run = async () => {
+      for (const query of queries) {
+        await query();
+      }
+    };
+    await (queries.length > 1 ? this.transaction(run) : run());
+    return entities;
+  }
+
+  private async insertRows<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    entities: E[],
+  ): Promise<void> {
+    const [keys] = entityToRow(this.dialect, config, entities[0]!);
+    const param: unknown[] = [];
+    const rows = entities.map((entity) => {
+      const values = keys.map((key) =>
+        this.dialect.placeholder(
+          param.push(this.dialect.toDb(config.meta.get(key)!, entity[key])),
+        ),
+      );
+      return `(${values.join(', ')})`;
+    });
+    const changed = await this.change({
+      exec: `INSERT INTO ${this.tablePath(config.className)}(${keys.join(', ')})
+             VALUES ${rows.join(', ')};`,
+      param,
+    });
+    if (changed !== entities.length) {
+      throw this.lError('Cant create entities');
+    }
+  }
+
+  async updateWhere<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    search: QInterfaceSearch<E>,
+    entity: EUpDateProperties<E>,
+  ): Promise<number> {
+    const [, values, param] = entityToRow(this.dialect, config, entity, true);
+    return this.change({
+      exec: `UPDATE ${this.tablePath(config.className)}
+             SET ${values.join(', ')} ${this.buildWhere(config, search, param)};`,
+      param,
+    });
+  }
+
+  async deleteWhere<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    search: QInterfaceSearch<E>,
+  ): Promise<number> {
+    const param: unknown[] = [];
+    return this.change({
+      exec: `DELETE
+             FROM ${this.tablePath(config.className)} ${this.buildWhere(config, search, param)};`,
+      param,
+    });
+  }
+
+  async upsertEntity<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    unique: (keyof E)[],
+    entity: E,
+  ): Promise<E | null> {
+    const { keys, values, param } = this.toNumberedRow(config, entity);
+    const serial = this.missingSerial(config, entity);
+    const update = keys.filter(
+      (key) =>
+        !unique.includes(key) &&
+        !serial.includes(key) &&
+        !config.meta.get(key)?.primaryKey,
+    );
+    // Without a change the database would not return the row
+    const set = (update.length > 0 ? update : unique).map(
+      (key) => `${String(key)} = excluded.${String(key)}`,
+    );
+    const { rows } = await this.queryScript<any>({
+      exec: `INSERT INTO ${this.tablePath(config.className)}(${keys.join(', ')})
+             VALUES (${values.join(', ')})
+             ON CONFLICT (${unique.join(', ')}) DO UPDATE
+             SET ${set.join(', ')}
+             RETURNING *;`,
+      param,
+    });
+    if (rows.length !== 1) {
+      throw this.lError('Cant create or update entity');
+    }
+    return rowToEntity(this.dialect, config, rows[0]);
+  }
+
+  async incrementEntity<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    e_id: string,
+    field: keyof E,
+    by: number,
+  ): Promise<number | null> {
+    const name = String(field);
+    const param: unknown[] = [];
+    const add = (value: unknown) => this.dialect.placeholder(param.push(value));
+    const { rows } = await this.queryScript<any>({
+      exec: `UPDATE ${this.tablePath(config.className)}
+             SET ${name} = COALESCE(${name}, 0) + ${add(by)}
+             WHERE e_id = ${add(e_id)}
+             RETURNING ${name};`,
+      param,
+    });
+    if (rows.length === 0) {
+      return null;
+    }
+    return Number(rowToEntity(this.dialect, config, rows[0])[field]);
+  }
+
+  async runQuery(spec: QuerySpec): Promise<any[]> {
+    const { exec, param, columns } = buildSelect(this.dialect, spec, (el) =>
+      this.tableOf(el),
+    );
+    if (spec.limit === 0) {
+      return [];
+    }
+    const { rows } = await this.queryScript<any>({ exec: `${exec};`, param });
+    return rows.map((row) =>
+      Object.fromEntries(
+        columns.map((el, i) => [
+          el.name,
+          this.dialect.fromDb(el.meta, row[`r${i}`]),
+        ]),
+      ),
+    );
+  }
+
+  async countQuery(spec: QuerySpec): Promise<number> {
+    const { exec, param } = buildSelect(this.dialect, spec, (el) =>
+      this.tableOf(el),
+    );
+    const { rows } = await this.queryScript<{ count: number | string }>({
+      exec: `SELECT COUNT(*) AS count FROM (${exec}) AS rows_found;`,
+      param,
+    });
+    return Number(rows[0]?.count ?? 0);
+  }
+
+  private buildWhere<E extends IEntity>(
+    config: EntityConfig<E>,
+    search: QInterfaceSearch<E>,
+    param: unknown[],
+  ): string {
+    return buildSearch(this.dialect, config, search, param, {
+      table: this.tablePath(config.className),
+      tableOf: (el) => this.tableOf(el),
+    });
   }
 
   async initEntity<E extends CoreEntity>(
@@ -550,13 +758,25 @@ export default abstract class CoreSQLCon<
     return deleted === expected;
   }
 
-  /** The database sets the numbers of the `serial` fields */
-  private async createNumbered<E extends CoreEntity>(
+  /** The `serial` fields without a value */
+  private missingSerial<E extends CoreEntity>(
     config: EntityConfig<E>,
     entity: E,
-    serial: (keyof E)[],
-  ): Promise<E> {
+  ): (keyof E)[] {
+    return [...config.meta.keys()].filter(
+      (key) =>
+        config.meta.get(key)?.dataType === 'serial' &&
+        (entity[key] ?? null) === null,
+    );
+  }
+
+  /** Columns and values of an entity, with the next number of its `serial` fields */
+  private toNumberedRow<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    entity: E,
+  ): { keys: (keyof E)[]; values: string[]; param: unknown[] } {
     const table = this.tablePath(config.className);
+    const serial = this.missingSerial(config, entity);
     const rest = { ...entity };
     serial.forEach((key) => delete rest[key]);
     const [keys, values, param] = entityToRow(this.dialect, config, rest);
@@ -567,6 +787,17 @@ export default abstract class CoreSQLCon<
         values.push(next);
       }
     });
+    return { keys, values, param };
+  }
+
+  /** The database sets the numbers of the `serial` fields */
+  private async createNumbered<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    entity: E,
+    serial: (keyof E)[],
+  ): Promise<E> {
+    const table = this.tablePath(config.className);
+    const { keys, values, param } = this.toNumberedRow(config, entity);
     const { rows } = await this.queryScript<any>({
       exec: `INSERT INTO ${table}(${keys.join(', ')})
              VALUES (${values.join(', ')})

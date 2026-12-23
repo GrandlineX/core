@@ -50,6 +50,9 @@ export interface SQLDialect {
     add: (value: unknown) => string,
   ): string;
 
+  /** A column in `ORDER BY`. NULL is last with `ASC` and first with `DESC`. */
+  sortBy(column: string, order: 'ASC' | 'DESC', canBeNull: boolean): string;
+
   /** `LIMIT` and `OFFSET`, or an empty text without both */
   range(limit?: number, offset?: number): string;
 

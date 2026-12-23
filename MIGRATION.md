@@ -33,8 +33,7 @@ own. To move them:
    });
 
    // After
-   const schema = db.getSchema();
-   await schema.sql`DELETE FROM ${schema.tableName('Card')} WHERE num < ${1}`;
+   await db.sql`DELETE FROM ${db.getEntityWrapper('Card')} WHERE num < ${1}`;
    ```
 
 2. **Back up** the database, and stop all processes of the app. Version 3 does not find
@@ -150,6 +149,20 @@ class AddOwner extends CoreDBUpdate<ShopDb> {
 
 Type, default and constraints come from the class. Every function first checks if its
 work is already done.
+
+### `InMemDB` behaves like the other databases
+
+`runScripts` and `queryScript` throw an error instead of returning an empty list. Use the
+entities, `query()`, or a real database for tests with SQL of your own.
+
+A search ignores the case of a text, does not find `null` with `not` and `notIn`, and
+throws an error for unknown fields.
+
+### `null` in the list of `notIn`
+
+It is ignored. Before, SQL databases found nothing at all with such a list. As before,
+objects without a value are not found. To include them, use
+`$or: [{ board: null }, { board: { mode: 'notIn', value: list } }]`.
 
 ### Lists check their order
 

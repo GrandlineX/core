@@ -11,7 +11,8 @@ import GKey from '../database/entity/GKey';
 import type { EnvKey, StoreItem } from '../modules/env/Global';
 import CoreKernelExtension from '../classes/CoreKernelExtension';
 import CoreEntity from '../classes/CoreEntity';
-import CoreEntityWrapper from '../classes/CoreEntityWrapper';
+import type CoreEntityWrapper from '../classes/CoreEntityWrapper';
+import type { QuerySpec, SubQuery } from '../classes/query';
 
 export type ICoreModule = ICoreKernelModule<
   ICoreKernel<any>,
@@ -87,6 +88,49 @@ export interface ICoreEntityHandler<C extends ICoreCache | null = any>
     config: EntityConfig<E>,
     search: QInterfaceSearch<E>,
   ): Promise<E | null>;
+
+  /** Create several objects, all or none */
+  createEntities<E extends IEntity>(
+    config: EntityConfig<E>,
+    entities: E[],
+  ): Promise<E[]>;
+
+  /** Change all objects that match, and return their number */
+  updateWhere<E extends IEntity>(
+    config: EntityConfig<E>,
+    search: QInterfaceSearch<E>,
+    entity: EUpDateProperties<E>,
+  ): Promise<number>;
+
+  /** Delete all objects that match, and return their number */
+  deleteWhere<E extends IEntity>(
+    config: EntityConfig<E>,
+    search: QInterfaceSearch<E>,
+  ): Promise<number>;
+
+  /**
+   * Create an object, or change the one with the same values in the unique fields.
+   * Returns null if the database cannot do it in one step.
+   */
+  upsertEntity<E extends IEntity>(
+    config: EntityConfig<E>,
+    unique: (keyof E)[],
+    entity: E,
+  ): Promise<E | null>;
+
+  /** Add to a number and return the result, or null without such an object */
+  incrementEntity<E extends IEntity>(
+    config: EntityConfig<E>,
+    e_id: string,
+    field: keyof E,
+    by: number,
+  ): Promise<number | null>;
+
+  /** Run a query of an entity wrapper */
+  runQuery(spec: QuerySpec): Promise<any[]>;
+
+  /** Number of rows of a query */
+  countQuery(spec: QuerySpec): Promise<number>;
 
   initEntity<E extends IEntity>(className: string, entity: E): Promise<boolean>;
   registerEntity<E extends CoreEntity>(
@@ -518,9 +562,11 @@ export type QInterfaceSearchAdvanced<E, P extends keyof E> =
         | 'startsWith'
         | 'endsWith'
         | 'smallerThan'
-        | 'greaterThan';
+        | 'greaterThan'
+        | 'smallerOrEqual'
+        | 'greaterOrEqual';
     }
-  | { value: E[P][]; mode: 'in' | 'notIn' }
+  | { value: E[P][] | SubQuery<E[P] | null>; mode: 'in' | 'notIn' }
   | { value: [E[P], E[P]]; mode: 'between' }
   | { mode: 'isNull' | 'isNotNull' };
 
@@ -537,6 +583,8 @@ const fieldModes = [
   'endsWith',
   'smallerThan',
   'greaterThan',
+  'smallerOrEqual',
+  'greaterOrEqual',
   'in',
   'notIn',
   'between',
@@ -567,6 +615,9 @@ export function isQInterfaceSearchAdvancedArr<E, P extends keyof E>(
 
 export type QInterfaceSearch<E> = {
   [P in keyof E]?: QInterfaceSearchField<E, P>;
+} & {
+  /** At least one of them has to match */
+  $or?: QInterfaceSearch<E>[];
 };
 
 export interface QInterface<E> {

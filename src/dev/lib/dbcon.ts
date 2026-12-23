@@ -12,7 +12,7 @@ import TestPrefab from '../testClass/db/TestPrefab';
 import TestEntityLinked from '../testClass/db/entity/TestEntityLinked';
 import { EntityValidator } from '../../utils';
 import TestContext from '../TestContext';
-import { InMemCache } from '../../modules';
+import { InMemCache, InMemDB } from '../../modules';
 import BadEntity from '../testClass/db/entity/BadEntity';
 import TestModule from '../testClass/TestModule';
 
@@ -779,7 +779,15 @@ export default function jestDb() {
         expect(Array.isArray(await prefab.runScripts())).toBe(true);
       });
       test('queryScript', async () => {
-        expect(await prefab.queryScript({ exec: '', param: [] })).toBeDefined();
+        const query = prefab.queryScript({
+          exec: 'SELECT 1 AS one;',
+          param: [],
+        });
+        if (prefab.getPrefabDB() instanceof InMemDB) {
+          await expect(query).rejects.toThrow('does not support SQL');
+        } else {
+          expect((await query).rows).toEqual([{ one: 1 }]);
+        }
       });
       test('setConfig, getConfig, configExist, removeConfig', async () => {
         await prefab.setConfig('_cov_key', 'cov_val');

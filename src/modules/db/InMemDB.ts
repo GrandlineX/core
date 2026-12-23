@@ -1,119 +1,29 @@
 import CoreDBCon from '../../classes/CoreDBCon';
-import {
-  type ConfigType,
-  type ICoreKernelModule,
-  isQInterfaceSearchAdvanced,
-  isQInterfaceSearchAdvancedArr,
-  type QInterfaceSearch,
-  type QInterfaceSearchAdvanced,
-  type QueryInterface,
-  type RawQuery,
-  type RawQueryResult,
+import type {
+  ConfigType,
+  ICoreKernelModule,
+  QInterfaceSearch,
+  QueryInterface,
+  RawQuery,
+  RawQueryResult,
 } from '../../lib';
 import CoreEntity from '../../classes/CoreEntity';
+import type CoreEntityWrapper from '../../classes/CoreEntityWrapper';
 import type { EntityConfig, EUpDateProperties, IEntity } from '../../classes';
+import { type QuerySpec, toWholeNumber } from '../../classes/query';
+import { filterRows, runInMemory, sortRows } from '../../classes/query/memory';
 
-/** Dates are compared by their time, not as objects. */
-const comparable = (value: unknown): any =>
-  value instanceof Date ? value.getTime() : value;
+/** The databases of all entities, a query can use those of several modules */
+const owners = new WeakMap<CoreEntityWrapper<any>, Map<string, CoreEntity[]>>();
 
-/** NULL comes last if ascending, as in PostgreSQL. */
-function compare(a: unknown, b: unknown): number {
-  const x = comparable(a);
-  const y = comparable(b);
-  const noX = x === null || x === undefined;
-  const noY = y === null || y === undefined;
-  if (noX || noY) {
-    return Number(noX) - Number(noY);
+function rowsOf(wrapper: CoreEntityWrapper<any>): CoreEntity[] {
+  const rows = owners.get(wrapper)?.get(wrapper.getTableName());
+  if (!rows) {
+    throw new Error(
+      `The entity ${wrapper.getTableName()} belongs to another database, or its module has not started yet`,
+    );
   }
-  if (x === y) {
-    return 0;
-  }
-  return x < y ? -1 : 1;
-}
-
-/** False for NULL and for values of different types. */
-const sameType = (a: unknown, b: unknown) =>
-  a !== null &&
-  b !== null &&
-  a !== undefined &&
-  typeof comparable(a) === typeof comparable(b);
-
-function aFilter<E extends CoreEntity>(
-  e: E[keyof E],
-  s: QInterfaceSearchAdvanced<QInterfaceSearch<E>, keyof E>,
-) {
-  switch (s.mode) {
-    case 'equals':
-      return comparable(e) === comparable(s.value);
-    case 'not':
-      return comparable(e) !== comparable(s.value);
-    case 'like':
-      return (
-        typeof e === 'string' &&
-        typeof s.value === 'string' &&
-        e.includes(s.value)
-      );
-    case 'startsWith':
-      return (
-        typeof e === 'string' &&
-        typeof s.value === 'string' &&
-        e.startsWith(s.value)
-      );
-    case 'endsWith':
-      return (
-        typeof e === 'string' &&
-        typeof s.value === 'string' &&
-        e.endsWith(s.value)
-      );
-    case 'smallerThan':
-      return sameType(e, s.value) && compare(e, s.value) < 0;
-    case 'greaterThan':
-      return sameType(e, s.value) && compare(e, s.value) > 0;
-    case 'in':
-      return (
-        Array.isArray(s.value) &&
-        s.value.some((el) => comparable(el) === comparable(e))
-      );
-    case 'notIn':
-      return (
-        Array.isArray(s.value) &&
-        !s.value.some((el) => comparable(el) === comparable(e))
-      );
-    case 'between': {
-      if (!Array.isArray(s.value) || s.value.length < 2) {
-        return false;
-      }
-      const [min, max] = s.value as [unknown, unknown];
-      return e >= (min as E[keyof E]) && e <= (max as E[keyof E]);
-    }
-    case 'isNull':
-      return e === null || e === undefined;
-    case 'isNotNull':
-      return e !== null && e !== undefined;
-    default:
-      return false;
-  }
-}
-
-function eFilter<E extends CoreEntity>(row: E, search: QInterfaceSearch<E>) {
-  const keys: (keyof E)[] = Object.keys(search) as (keyof E)[];
-  let cur = true;
-  for (const key of keys) {
-    if (!cur) {
-      return false;
-    }
-    const r = row[key];
-    const s = search[key];
-    if (isQInterfaceSearchAdvanced(s)) {
-      cur = aFilter(r, s);
-    } else if (isQInterfaceSearchAdvancedArr(s)) {
-      cur = s.every((e) => aFilter(r, e));
-    } else {
-      cur = comparable(r) === comparable(s);
-    }
-  }
-  return cur;
+  return rows;
 }
 
 /**
@@ -146,14 +56,72 @@ export default class InMemDB extends CoreDBCon<Map<string, CoreEntity[]>> {
     return true;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  async runScripts(...list: RawQuery[]): Promise<any[]> {
-    return [];
+  registerEntity<E extends CoreEntity>(
+    ent: E,
+    noCache = false,
+  ): CoreEntityWrapper<E> {
+    const wrapper = super.registerEntity(ent, noCache);
+    owners.set(wrapper, this.e_map);
+    return wrapper;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  async queryScript<E>(query: RawQuery): Promise<RawQueryResult<E, null>> {
-    return { rows: [], meta: null };
+  /** There is no SQL here */
+  async runScripts(...list: RawQuery[]): Promise<any[]> {
+    if (list.length === 0) {
+      return [];
+    }
+    throw this.lError('InMemDB does not support SQL');
+  }
+
+  /** There is no SQL here */
+  async queryScript<E>(): Promise<RawQueryResult<E, null>> {
+    throw this.lError('InMemDB does not support SQL');
+  }
+
+  async upsertEntity<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    unique: (keyof E)[],
+    entity: E,
+  ): Promise<E | null> {
+    const search = Object.fromEntries(unique.map((key) => [key, entity[key]]));
+    const [existing] = this.find(config, search as QInterfaceSearch<E>);
+    if (!existing) {
+      return this.createEntity(config, entity);
+    }
+    config.meta.forEach((meta, key) => {
+      const isEmptySerial =
+        meta?.dataType === 'serial' && (entity[key] ?? null) === null;
+      if (key in entity && !meta?.primaryKey && !isEmptySerial) {
+        existing[key] = entity[key];
+      }
+    });
+    return existing;
+  }
+
+  async incrementEntity<E extends CoreEntity>(
+    config: EntityConfig<E>,
+    e_id: string,
+    field: keyof E,
+    by: number,
+  ): Promise<number | null> {
+    const row = this.e_map
+      .get(config.className)
+      ?.find((el) => el.e_id === e_id);
+    if (!row) {
+      return null;
+    }
+    const target = row as unknown as Record<keyof E, unknown>;
+    const value = Number(target[field] ?? 0) + by;
+    target[field] = value;
+    return value;
+  }
+
+  async runQuery(spec: QuerySpec): Promise<any[]> {
+    return runInMemory(spec, rowsOf);
+  }
+
+  async countQuery(spec: QuerySpec): Promise<number> {
+    return runInMemory(spec, rowsOf).length;
   }
 
   async getConfig(key: string): Promise<ConfigType | undefined> {
@@ -274,69 +242,53 @@ export default class InMemDB extends CoreDBCon<Map<string, CoreEntity[]>> {
   async getEntityList<E extends CoreEntity>(
     query: QueryInterface<E>,
   ): Promise<E[]> {
-    const { config, limit, search, order, offset } = query;
-    const table = this.e_map.get(config.className);
-    if (
-      !table ||
-      limit === 0 ||
-      (offset !== undefined && offset > table.length)
-    ) {
+    const { config, search, order = [] } = query;
+    const limit = toWholeNumber('limit', query.limit);
+    const offset = toWholeNumber('offset', query.offset) ?? 0;
+    if (limit === 0) {
       return [];
     }
-    let out: E[];
-    if (search) {
-      out = (table as E[]).filter((row) => eFilter(row, search));
-    } else {
-      out = [...table] as E[];
-    }
-    if (order) {
-      out.sort((a, b) => {
-        for (const { key, order: direction } of order) {
-          const result = compare(a[key], b[key]);
-          if (result !== 0) {
-            return direction === 'DESC' ? -result : result;
-          }
+    const sorted = sortRows(
+      this.find(config, search),
+      order.map(({ key, order: direction }) => {
+        if (!config.meta.get(key)) {
+          throw new Error(
+            `Unknown field ${String(key)} in ${config.className}`,
+          );
         }
-        return 0;
-      });
-    }
-    if (!!limit && limit > 0) {
-      const off = offset ?? 0;
-      const end = off === 0 ? limit : limit + off;
-      return out.slice(off, end);
-    }
-    return out;
+        const upper = String(direction).toUpperCase();
+        if (upper !== 'ASC' && upper !== 'DESC') {
+          throw new Error(`Invalid order: ${direction}`);
+        }
+        return { get: (row: E) => row[key], order: upper };
+      }),
+    );
+    return sorted.slice(
+      offset,
+      limit !== undefined && limit > 0 ? offset + limit : undefined,
+    );
   }
 
   async findEntity<E extends CoreEntity>(
     config: EntityConfig<E>,
     search: QInterfaceSearch<E>,
   ): Promise<E | null> {
-    const table = this.e_map.get(config.className);
-    if (!table) {
-      return null;
-    }
-
-    return (table as E[]).find((row) => eFilter(row, search)) ?? null;
+    return this.find(config, search)[0] ?? null;
   }
 
   async countEntity<E extends IEntity>(
     config: EntityConfig<E>,
     search?: QInterfaceSearch<E>,
   ): Promise<number> {
-    const table = this.e_map.get(config.className);
-    if (!table) {
-      return 0;
-    }
-    if (!search) {
-      return table.length;
-    }
-    return (
-      (table as E[]).reduce(
-        (counter, row) => counter + (eFilter(row, search) ? 1 : 0),
-        0,
-      ) ?? null
-    );
+    return this.find(config, search).length;
+  }
+
+  private find<E extends IEntity>(
+    config: EntityConfig<E>,
+    search?: QInterfaceSearch<E>,
+  ): E[] {
+    const table = (this.e_map.get(config.className) ?? []) as unknown as E[];
+    return filterRows(table, config, search, rowsOf);
   }
 
   getRawDBObject(): any {
