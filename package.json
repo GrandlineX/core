@@ -1,6 +1,6 @@
 {
   "name": "@grandlinex/core",
-  "version": "4.0.0-alpha.1",
+  "version": "4.0.0",
   "description": "Modules, services, entities and configuration. The base of every GrandLineX package",
   "type": "module",
   "exports": {
