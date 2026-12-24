@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## [4.0.0-alpha.1] - Unreleased
+## [4.0.0] - 2026-12-24
 Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 ### Added
 - `on()` returns a function that removes the callback again
@@ -65,6 +65,8 @@ Contains breaking changes, see [MIGRATION.md](MIGRATION.md).
 - `populate` returns `null` in the field if the object does not exist
 - Fields with the `dataType` `serial` can be `null` in a new object, the database sets the next number
 - The README describes installation, use and settings, and links to the new documentation
+- Breaking: `%` and `_` in the text of `like`, `startsWith` and `endsWith` are no wildcards any more. SQL databases now find the same as `InMemDB`, see [MIGRATION.md](MIGRATION.md)
+- The npm package no longer contains `MIGRATION.md`, it is in the repository
 ### Fixed
 - The entity cache is cleared after a change instead of before it. Somebody who read at the same moment could put the old object back, and it stayed there
 - An error in `loop()` of a `CoreLoopService` no longer ends the process, it is logged and the next run is planned

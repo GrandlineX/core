@@ -195,6 +195,12 @@ entities, `query()`, or a real database for tests with SQL of your own.
 A search ignores the case of a text, does not find `null` with `not` and `notIn`, and
 throws an error for unknown fields.
 
+### No wildcards in `like`, `startsWith` and `endsWith`
+
+`%` and `_` in the text stand for themselves. Before, they stood for any characters in SQL
+databases, so `startsWith` with `user_1/` also found `userX1/`. For a pattern of your own, use
+SQL: ``db.sql`SELECT * FROM ${users} WHERE name LIKE ${pattern}` ``.
+
 ### `null` in the list of `notIn`
 
 It is ignored. Before, SQL databases found nothing at all with such a list. As before,
