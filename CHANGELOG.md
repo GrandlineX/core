@@ -3,6 +3,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 ### Changed
+- Breaking: `%` and `_` in the text of `like`, `startsWith` and `endsWith` are no wildcards any more. SQL databases now find the same as `InMemDB`, see [MIGRATION.md](MIGRATION.md)
 - The npm package no longer contains `MIGRATION.md`, it is in the repository
 
 ## [4.0.0-alpha.1] - Unreleased

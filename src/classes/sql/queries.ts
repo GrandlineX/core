@@ -50,6 +50,11 @@ function buildList(
   return `${column} ${mode === 'in' ? 'IN' : 'NOT IN'} (${values.map(add).join(', ')})`;
 }
 
+/** `%` and `_` in the text are no wildcards. A backslash has a special meaning in some databases. */
+function escapeLike(value: unknown): unknown {
+  return typeof value === 'string' ? value.replace(/[!%_]/g, '!$&') : value;
+}
+
 function buildCondition(
   key: string,
   search: QInterfaceSearchAdvanced<any, any>,
@@ -66,11 +71,11 @@ function buildCondition(
         ? `${key} IS NOT NULL`
         : `${key} != ${add(search.value)}`;
     case 'like':
-      return `LOWER(${key}) LIKE '%' || LOWER(${add(search.value)}) || '%'`;
+      return `LOWER(${key}) LIKE '%' || LOWER(${add(escapeLike(search.value))}) || '%' ESCAPE '!'`;
     case 'startsWith':
-      return `LOWER(${key}) LIKE LOWER(${add(search.value)}) || '%'`;
+      return `LOWER(${key}) LIKE LOWER(${add(escapeLike(search.value))}) || '%' ESCAPE '!'`;
     case 'endsWith':
-      return `LOWER(${key}) LIKE '%' || LOWER(${add(search.value)})`;
+      return `LOWER(${key}) LIKE '%' || LOWER(${add(escapeLike(search.value))}) ESCAPE '!'`;
     case 'smallerThan':
       return `${key} < ${add(search.value)}`;
     case 'greaterThan':

@@ -207,6 +207,41 @@ export default function testQuery(options: TransactionTestOptions) {
         ]);
       });
 
+      test('text has no wildcards', async () => {
+        const number = { mode: 'greaterOrEqual' as const, value: 90 };
+        const texts = ['w_1/a%', 'wX1/ab', 'w!1/a\\', "w'1/A%"];
+        await cards.createBulk(
+          texts.map(
+            (title, i) =>
+              new QueryCard({ title, number: 90 + i, board: old.e_id }),
+          ),
+        );
+        const find = (
+          mode: 'like' | 'startsWith' | 'endsWith',
+          value: string,
+        ) => titles({ number, title: { mode, value } });
+        try {
+          expect(await find('startsWith', 'W_1/')).toEqual(['w_1/a%']);
+          expect(await find('startsWith', 'w!')).toEqual(['w!1/a\\']);
+          expect((await find('endsWith', 'a%')).sort()).toEqual(
+            ['w_1/a%', "w'1/A%"].sort(),
+          );
+          expect(await find('endsWith', '\\')).toEqual(['w!1/a\\']);
+          expect(await find('like', '_')).toEqual(['w_1/a%']);
+          expect(await find('like', '!1')).toEqual(['w!1/a\\']);
+          expect(await find('like', "'1/a%")).toEqual(["w'1/A%"]);
+          expect(await find('like', '')).toHaveLength(4);
+          // Only the one that really starts with it
+          await cards.deleteWhere({
+            number,
+            title: { mode: 'startsWith', value: 'w_1/' },
+          });
+          expect(await titles({ number })).toHaveLength(3);
+        } finally {
+          await cards.deleteWhere({ number });
+        }
+      });
+
       test('$or', async () => {
         expect(
           await titles({
